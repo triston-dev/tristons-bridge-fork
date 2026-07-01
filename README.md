@@ -1,269 +1,203 @@
-<!-- FORK NOTICE -->
+# Triston's Bridge Fork
 
-> ## 🛠️ Triston's Bridge Fork
->
-> This is a **fork** of [adambdooley/foundry-vtt-mcp](https://github.com/adambdooley/foundry-vtt-mcp)
-> (MIT) that adds an **expanded Game-Master toolset** — 40+ additional GM tools on top of upstream
-> v0.8.2: chat & player messaging, active effects, generic journals, playlists/audio, token
-> placement, full scene dressing (walls / lights / tiles / templates / notes / drawings), folders,
-> macros, compendium authoring, confirmation-guarded deletes, and dnd5e/sw5e character actions
-> (rolls, rests, currency, XP, item transfer, actor duplication). Every mutating tool is GM-gated;
-> the bridge never touches the World container and world config is read-only.
->
-> - **Tool reference (feed it to your AI workspace):** [`AI-TOOLSET.md`](AI-TOOLSET.md)
-> - **Attribution / what changed:** [`NOTICE.md`](NOTICE.md)
-> - **Original project & credit:** [adambdooley/foundry-vtt-mcp](https://github.com/adambdooley/foundry-vtt-mcp)
->   by Adam Dooley — MIT, retained in [`LICENSE`](LICENSE). Not affiliated with or endorsed by the original author.
->
-> _The rest of this README is upstream's and documents the base features and installer._
+**Run your Foundry VTT game from a conversation with Claude.** This is an expanded Game-Master
+toolset for the Foundry VTT ↔ Claude Desktop bridge — it lets Claude not just _read_ your world but
+_run_ it: build encounters, drive the combat tracker, dress scenes, manage NPCs and loot, write
+journals, cue music, and more, all in plain language.
+
+> A fork of **[foundry-vtt-mcp](https://github.com/adambdooley/foundry-vtt-mcp)** by **Adam Dooley**
+> (MIT), which provides the entire base bridge, installers, and AI map generation. This fork adds
+> **40+ new Game-Master tools** on top. Not affiliated with or endorsed by the original author — see
+> [Credits](#credits).
+
+- **Foundry VTT v13 / v14** · works with **D&D 5e, SW5e, PF2e, DSA5, Cosmere RPG, WFRP4e** (most tools
+  are system-agnostic; some are system-aware)
+- **Claude Desktop** on a **Pro or Max** plan
+- 📖 **Full tool reference:** [`AI-TOOLSET.md`](AI-TOOLSET.md) — drop it into your Claude workspace so
+  it understands every command.
 
 ---
 
-# Foundry VTT MCP Bridge
+## What you can do
 
-Connect Foundry VTT to Claude Desktop for AI-powered campaign management through the Model Context Protocol (MCP). It currently supports Dungeons and Dragons Fifth Edition, Pathfinder Second Edition, Das Schwarze Augen Fifth Edition, Cosmere RPG System, & Warhammer Fantasy Roleplay 4th Edition. The majority of MCP tools are system agnostic or have features that are aware of the system it is working with, excluding some DSA 5 specific tools.
+Just talk to Claude; it picks the right tools. A tour by theme:
 
-## Overview
+### 🎭 Narrate & communicate
 
-The Foundry MCP Bridge enables natural AI conversations with your Foundry VTT game data:
+Post in-character NPC dialogue, out-of-character notes, or emotes to chat · whisper secretly to
+specific players · make hidden GM rolls.
 
-- **Quest Creation**: [Create quests from prompts that incorporate what exists in your world and journals](https://www.youtube.com/watch?v=NqyB_z2AKME)
-- **Character Management**: Query character stats, abilities, and information
-- **Compendium Search**: Find items, spells, and creatures using natural language
-- **Content Creation**: Generate actors, NPCs, and quest journals from simple prompts
-- **Scene Information**: Access current scene data and world details
-- **Dice Coordination**: Interactive roll requests with player targeting
-- **Campaign Management**: Multi-part quest and campaign tracking
-- **Map Generation**: Create maps from prompts and automatically upload them into scenes in Foundry VTT using the optional ComfyUI component
+> _"Have the innkeeper greet the party in character, then whisper the secret password to the rogue."_
+
+### ⚔️ Run combat
+
+Drop enemy tokens onto the scene · start the tracker, roll initiative, advance turns · apply
+damage/healing · add active effects (buffs, debuffs, conditions) · make NPCs roll saves/skills/attacks
+· short & long rests.
+
+> _"Place three guards by the door, start combat, and roll everyone's initiative."_
+
+### 🗺️ Build & dress scenes
+
+Create or switch scenes · generate AI battlemaps (optional ComfyUI backend) · add walls, lights,
+tiles, spell/effect templates, map notes, and drawings.
+
+> _"Add flickering torchlight along the left wall and a secret door at the back."_
+
+### 📚 Manage content & lore
+
+Author and **edit** multi-page journals · quests linked to NPCs · roll tables · folders to stay
+organized · build reusable **compendium packs** (a bestiary, a loot library) from your world content.
+
+> _"Write a players-visible journal describing the ruined temple, filed under Locations."_
+
+### 🧑‍🤝‍🧑 Characters & loot
+
+Query stats, inventory, and abilities · create NPCs from prompts or compendiums · move items between
+characters · adjust currency · award XP · duplicate mooks · manage token ownership.
+
+> _"Give the healing potion from the cleric to the fighter and award the party 300 XP."_
+
+### 🎵 Ambiance & rolls
+
+Play/stop playlists and set volume · request dice rolls from players.
+
+> _"Play the tavern music and ask everyone for a Perception check."_
+
+### 🧹 Housekeeping (safe by design)
+
+Confirmation-guarded deletes for actors, items, journals (and single pages), scenes, roll tables,
+compendium packs, and scene objects like stray lights/walls.
+
+**Safety model:** every world-changing tool is **GM-only**. The bridge works strictly _inside_ your
+active world — it **never creates, overwrites, or deletes the World itself**, and world/system
+configuration is **read-only**. Destructive tools require an explicit `confirm`. Running macros
+(arbitrary code) is **off** unless you enable it in settings.
+
+👉 See [`AI-TOOLSET.md`](AI-TOOLSET.md) for the complete, categorized tool list.
+
+---
 
 ## Installation
 
-### Prerequisites
+The bridge is **two halves that must both be installed and kept in sync**:
 
-- **Foundry VTT v13 or v14**
-- **Claude Desktop** with MCP support
-- **Windows** (for automated installer) or **Node.js 18+** for manual installation
+1. the **Foundry module** (runs inside Foundry VTT), and
+2. the **MCP server** (a small Node process that Claude Desktop launches).
 
-### Option 1: Windows Installer
+Grab **`foundry-mcp-bridge.zip`** (module) and **`foundry-mcp-server.zip`** (server) from the
+[**latest release**](https://github.com/triston-dev/tristons-bridge-fork/releases/latest).
 
-[Video guide for Windows Installer](https://youtu.be/Se04A21wrbE)
+### Requirements
 
-1. Download the latest `FoundryMCPServer-Setup-vx.x.x.exe` from [Releases](https://github.com/adambdooley/foundry-vtt-mcp/releases)
-2. Run the installer - it will:
-   - Install the MCP server with bundled Node.js runtime
-   - Configure the Claude Desktop MCP server settings
-   - Optionally install the Foundry module and ComfyUI Map Generation to your VTT installation
-   - Choose Cuda version for your GPU type during install
-3. Restart Claude Desktop
-4. Enable "Foundry MCP Bridge" in your Foundry Module Management
+- Foundry VTT **v13 or v14**
+- **Claude Desktop** on a **Claude Pro or Max** plan (MCP servers require a paid plan)
+- **Node.js 18+** (unless you use the bundled-runtime base installer in Path B)
+- Windows 10/11 for the automated base installer; other OSes via source (Path C)
+- _(Optional)_ a CUDA GPU with ≥ 8 GB VRAM for AI map generation
 
-### Option 2: Mac Installer
+### Path A — You already run the original bridge (or an earlier fork build)
 
-1.  Download the latest `FoundryMCPServer-vx.x.x.dmg` from [Releases](https://github.com/adambdooley/foundry-vtt-mcp/releases)
-2.  Run the package installer inside the dmg - it will:
-    - Open DMG and double-click the PKG installer
-    - Configure the Claude Desktop MCP server settings
-    - Optionally install the Foundry module and ComfyUI Map Generation to your Foundry VTT installation
-3.  Restart Claude Desktop
-4.  Enable "Foundry MCP Bridge" in your Foundry Module Management
+Just overlay the two zips:
 
-### Option 3: Manual Installation
+1. **Module:** replace `Data/modules/foundry-mcp-bridge/` in your Foundry user data with the
+   `foundry-mcp-bridge/` folder from `foundry-mcp-bridge.zip`.
+2. **Server:** fully quit Claude Desktop, then replace the `foundry-mcp-server/` folder inside your
+   `FoundryMCPServer` install (Windows: `%LOCALAPPDATA%\FoundryMCPServer\`) with the one from
+   `foundry-mcp-server.zip`. _(Minimal alternative: replace only
+   `foundry-mcp-server\packages\mcp-server\dist\backend.bundle.cjs`.)_
+3. Restart Claude Desktop and reload your world.
 
-#### Install the Foundry Module
+### Path B — New install, easiest (Windows: bundled Node + optional ComfyUI)
 
-1. Open Foundry VTT (v13 or v14)
-2. Select install module in the Foundry Add-ons menu
-3. At the bottom of the window, add the Manifest URL as: https://github.com/adambdooley/foundry-vtt-mcp/blob/master/packages/foundry-module/module.json and click install
-4. Enable "Foundry MCP Bridge" in Module Management
-   - **Do not change the module ID or folder name.** The MCP backend and the Claude integration both expect the module to live in a directory called `foundry-mcp-bridge`. Renaming the ID in `module.json` breaks socket routing and stops Claude from seeing the backend.
+1. Install the base with the original project's
+   [**Windows/Mac installer**](https://github.com/adambdooley/foundry-vtt-mcp/releases) — it bundles
+   the Node runtime, configures Claude Desktop, and optionally sets up ComfyUI map generation.
+2. Then apply this fork's two zips exactly as in **Path A**.
 
-#### Install the MCP Server
+### Path C — From source (any OS, self-contained)
 
 ```bash
-# Clone repository
-git clone https://github.com/adambdooley/foundry-vtt-mcp.git
-cd foundry-vtt-mcp
-
-# Install dependencies and build
+git clone https://github.com/triston-dev/tristons-bridge-fork.git
+cd tristons-bridge-fork
 npm install
-npm run build
-
+npm run build:release
 ```
 
-#### Configure Claude Desktop
-
-Add this to your Claude Desktop configuration (claude_desktop_config.json) file:
-
-```json
-{
-  "mcpServers": {
-    "foundry-mcp": {
-      "command": "node",
-      "args": ["path/to/foundry-vtt-mcp/packages/mcp-server/dist/index.js"],
-      "env": {
-        "FOUNDRY_HOST": "localhost",
-        "FOUNDRY_PORT": "31415"
+- **Module:** install `foundry-mcp-bridge.zip` into `Data/modules/` (or copy the built
+  `packages/foundry-module` there as `foundry-mcp-bridge/`).
+- **Claude Desktop:** add the server to `claude_desktop_config.json`:
+  ```json
+  {
+    "mcpServers": {
+      "foundry-mcp": {
+        "command": "node",
+        "args": ["ABSOLUTE/PATH/TO/tristons-bridge-fork/packages/mcp-server/dist/index.js"],
+        "env": { "FOUNDRY_HOST": "localhost", "FOUNDRY_PORT": "31415" }
       }
     }
   }
-}
-```
+  ```
+  Config lives at `%APPDATA%\Claude\claude_desktop_config.json`. **Microsoft-Store** Claude installs use
+  `%LOCALAPPDATA%\Packages\<…Claude…>\LocalCache\Roaming\Claude\claude_desktop_config.json`.
 
-Starting Claude Desktop will start the MCP Server.
+### Finish (all paths)
 
-> **Windows Store / MSIX installs:** If you installed Claude Desktop from the Microsoft Store, it reads its config from a virtualised path, not `%APPDATA%\Claude\`. Edit `claude_desktop_config.json` here instead:
-> `%LOCALAPPDATA%\Packages\<...Claude...>\LocalCache\Roaming\Claude\claude_desktop_config.json`
-> The automated Windows installer (v0.8.1+) writes to both locations for you. Note that a major Claude Desktop update can reset this container — if your tools disappear after an update, re-run the installer or re-add the `mcpServers` block at that path.
+1. Start Claude Desktop, then launch Foundry and load your world **as GM**.
+2. In Foundry: **Manage Modules → enable "Triston's Bridge Fork."**
+3. Its settings should read **Connected**. Ask Claude _"What's the current scene in Foundry?"_ to confirm.
 
-### Getting Started
+> ⚠️ **Don't rename the module id or its folder.** The MCP server routes to the module by the id
+> `foundry-mcp-bridge`; renaming it breaks the connection.
 
-1. Start Foundry VTT and load your world
-2. Open Claude Desktop
-3. Chat with Claude about your currently loaded Foundry World
+---
 
-## Example Usage
+## Settings (Foundry → Module Settings → Triston's Bridge Fork)
 
-Once connected, ask Claude Desktop:
-
-- _"Show me my character Clark's stats"_
-- _"Find all CR 12 humanoid creatures for an encounter"_
-- _"Create a quest about investigating missing villagers"_
-- _"Roll a stealth check for Tulkas"_
-- _"What's in the current Foundry scene?"_
-- _"Create me a small map of a Riverside Cottage in Foundry"_
-
-## Features
-
-- **40 MCP Tools** that allow Claude to interact with Foundry
-- **D&D 5e NPC Creation Suite**: Build complete NPCs from prompts — stat block, attacks, saves, auras, and spellcasting
-- **WFRP4e Support**: Character reading for Warhammer Fantasy Roleplay 4e
-- **Character Management**: Access stats, abilities, inventory, and detailed entity information
-- **Token Manipulation**: Move, update, delete tokens and manage status conditions
-- **Enhanced Compendium Search**: Instant filtering by CR, type, abilities, and more
-- **Content Creation**: Generate actors, NPCs, and quest journals (with optional folder organisation)
-- **World Item Management**: Create, list, and update world-level Items; attach items directly to actors
-- **Campaign Management**: Multi-part quest tracking with progress dashboards
-- **Interactive Dice System**: Send different dice roll requests to players from Claude
-- **Actor Ownership**: Manage player permissions for characters and tokens
-- **GM-Only**: MCP Bridge only connects to Game Master users
-- **Map Generation**: A portable ComfyUI backend that generates battlemaps from prompts
-- **Remote Connections**: WebRTC connections initiated through browser (Tested with Google Chrome) to MCP server and ComfyUI
-- **Windows and Mac Installers** Automated installation of Foundry MCP Server for Claude Dekstop, Foundry MCP Bridge Foundry VTT Module, and ComfyUI backend with dependencies
-
-## MCP Tools
-
-- **1** get-world-info
-- **2** list-scenes
-- **3** get-current-scene
-- **4** get-available-conditions  
-- **5** list-compendium-packs
-- **6** list-characters
-- **7** get-character  
-- **8** search-character-items  
-- **9** get-character-entity
-- **10** get-token-details
-- **11** toggle-token-condition (add)  
-- **12** toggle-token-condition (remove)
-- **13** update-token
-- **14** search-compendium
-- **15** get-compendium-item
-- **16** get-compendium-entry-full
-- **17** list-creatures-by-criteria  
-- **18** list-journals  
-- **19** create-quest-journal
-- **20** update-quest-journal
-- **21** search-journals
-- **22** link-quest-to-npc
-- **23** list-actor-ownership
-- **24** assign-actor-ownership
-- **25** remove-actor-ownership
-- **26** move-token
-- **27** use-item
-- **28** request-player-rolls
-- **29** generate-map
-- **30** check-map-status
-- **31** cancel-map-job
-- **32** switch-scene  
-- **33** create-actor-from-compendium
-- **34** list-dsa5-archetypes (DSA5 Only)
-- **35** create-dsa5-character-from-archetype (DSA5 Only)
-- **36** create-campaign-dashboard
-- **37** manage-world-items (create / list / update world items, add items to actor)
-- **38** dnd5e-create-npc (D&D 5e Only)
-- **39** dnd5e-add-feature (D&D 5e Only)
-- **40** dnd5e-add-features-from-compendium (D&D 5e Only)
-
-## Settings
-
-<img width="964" height="803" alt="image" src="https://github.com/user-attachments/assets/bfd435d5-2df4-40a6-a79b-87e98121db3f" />
-
-- **Enhanced Creature Index** Configure Enhanced Index button leads to Enhanced Creature Index sub-menu (Details below)
-- **Map Generation Service Configuration** Configure Map Generation button leads to Map Generation Service sub-menu (Details below)
-- **Enable MCP Bridge** This should be checked by default and the status should show as connected. It can be used to turn off the MCP Bridge connection within the game without the need to disable the add-on itself.
-- **Connection Type** Can be set to Auto for automatic detection of connection type. Can also be set to force either WebRTC for Internet connections or Websocket for Local connections.
-- **Websocket Server Host** IP Address of Claude Desktop MCP Server location. Only used for local network websocket connections. Remote Servers use WebRT. Defaults to localhost.
-- **Allow Write Operations** This will prevent Claude from making any changes to world content and restrict it to reading only
-- **Max Actors Per Request** This is a failsafe to stop a massive amount of actors being created from one single request. It does not limit the amount of characters being created by multiple requests
-- **Show Connection Messages** This can turn off the banner messages for connections for Foundry MCP Bridge
-- **Auto-Reconnect on Disconnect** Will automatically attempt to reconnect if the connection is lost
-- **Connection Check Frequency** How often it will check connection status
-
-### Enhanced Creature Index Sub-menu
-
-<img width="497" height="604" alt="image" src="https://github.com/user-attachments/assets/bf1a6fdb-9bd5-4256-b922-d28cf65b1e7d" />
-
-- **Rebuild Creature Index** This button will rebuild the creature index if there is an issue or it is out of sync with changes in your compendiums
-- **Enable Enhanced Creature Index** This should be left on as Claude builds additional metadata in the world files to give it better searches
-- **Auto-Rebuild Index on Pack Changes** Experimental feature that hasn't been fully tested yet
-
-### Map Generation Service Sub-menu
-
-<img width="489" height="779" alt="image" src="https://github.com/user-attachments/assets/a43d3a3d-266f-41c9-b40a-236d14cfcba9" />
-
-- **Service Status** There are three buttons for Check Status, Start Service, and Stop Service. These buttons help monitor and control the connection from the Foundry MCP Bridge to the ComfyUI backend which is started by the Claude Desktop application.
-- **Auto-start Map Generation Service** Controls whether ComfyUI service connection is automatically connected at startup of the Foundry world.
-- **Generation Quality** Controls the quality of the maps generated by the SDXL checkpoints wiht ComfyUI. Low uses 8 steps of generation, Medium uses 20 steps of generation, and High uses 35 steps. The D&D Battlemaps SDXL Upscale v1.0 Checkpoint used in this image generation recommends using 35 steps but on low end GPUs or GPUs with out CUDA, this generation will take several minutes. These options can give you a trade off to have maps generated faster at the expense of quality.
+- **Enable MCP Bridge** — master on/off for the connection (leave on; shows Connected status).
+- **Connection Type** — _Auto_ (recommended), _WebRTC_ (internet / remote worlds), or _WebSocket_ (local).
+- **Allow Write Operations** — off = Claude can only _read_; on = it can modify world content.
+- **Allow Macro Execution** — **off by default**; enables the `execute-macro` tool, which runs
+  arbitrary code. Leave off unless you trust the connected AI.
+- **Max Actors Per Request** — failsafe cap on mass actor creation.
+- Reconnect / notification options, plus the **Enhanced Creature Index** and **Map Generation** sub-menus.
 
 ## Architecture
 
 ```
-Claude Desktop ↔ MCP Protocol ↔ MCP Server ↔ WebSocket ↔ Foundry Module ↔ Foundry VTT
-                                     ↓
-                              ComfyUI Service
-                              (AI Map Generation)
+Claude Desktop ↔ MCP ↔ MCP Server ↔ WebSocket / WebRTC ↔ Foundry Module ↔ Foundry VTT
+                          ↓
+                   ComfyUI (optional AI map generation)
 ```
 
-- **Foundry Module**: Provides secure data access within Foundry VTT
-- **MCP Server**: External Node.js server handling Claude Desktop communication
-- **Map Generation Service**: A headless ComfyUI backend that is spawned by Claude Desktop
-- **No API Keys Required**: Uses your existing Claude Desktop subscription
+- **Foundry module** — secure, GM-gated data access inside Foundry VTT.
+- **MCP server** — a Node process Claude Desktop launches; talks to the module.
+- **No API keys** — uses your existing Claude Desktop subscription.
+- **Remote play** — WebRTC lets the server reach a Foundry world hosted elsewhere.
 
-## Security & Permissions
-
-- **GM-Only Access**: All functionality restricted to Game Master users
-- **Configurable Permissions**: Control what data Claude can access and modify
-- **Session-Based Authentication**: Uses Foundry's built-in authentication system
-
-## System Requirements
-
-- **Foundry VTT**: Version 13
-- **Claude Desktop**: Latest version with MCP support
-- **Claude Pro/Max Plan**: Required to connect to MCP servers
-- **Operating System**: Windows 10/11 (installer), or other OSes/manual Windows install with Node.js 18+ (manual)
-- **GPU Requirements**: A GPU with at least 8GB of VRAM
-
-## Schema Smoke Test
-
-The MCP schema smoke test verifies that tool schemas load correctly and do not enforce overly strict `additionalProperties` defaults.
+## Building & contributing
 
 ```bash
-npm -w @foundry-mcp/server run build
-npm run test:mcp:schema
+npm install
+npm run build:release   # builds shared + server bundle + Foundry module
+npm run typecheck
 ```
 
-## Support & Development
+This repo's remotes: `origin` → this fork, `upstream` →
+[adambdooley/foundry-vtt-mcp](https://github.com/adambdooley/foundry-vtt-mcp) (so you can pull upstream
+updates). Issues and PRs welcome.
 
-- **Issues**: Report bugs on [GitHub Issues](https://github.com/adambdooley/foundry-vtt-mcp/issues)
-- **YouTube Channel**: [Subscribe for updates and tutorials](https://www.youtube.com/channel/UCVrSC-FzuAk5AgvfboJj0WA)
-- **Documentation**: Built with TypeScript, comprehensive documentation included
-- **License**: MIT License (Additional Third Party licenses are included for bundled components for the installers)
+## Credits
+
+- **Original project:** [foundry-vtt-mcp](https://github.com/adambdooley/foundry-vtt-mcp) by
+  **Adam Dooley** — the base bridge, Windows/Mac installers, and ComfyUI map generation. © 2025 Adam
+  Dooley, MIT.
+- **This fork:** the expanded Game-Master toolset, by
+  [**triston-dev**](https://github.com/triston-dev). See [`NOTICE.md`](NOTICE.md) for exactly what's added.
+- Not affiliated with or endorsed by the original author.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE) (original copyright retained in full). Bundled components used by the
+optional installers/map generation (e.g. the D&D Battlemaps SDXL model, 7-Zip) carry their own license
+terms; see the installer notices.
