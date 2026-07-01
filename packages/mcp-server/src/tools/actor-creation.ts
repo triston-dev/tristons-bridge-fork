@@ -108,6 +108,81 @@ export class ActorCreationTools {
           required: ['packId', 'entryId'],
         },
       },
+      {
+        name: 'create-encounter',
+        description:
+          "Create a populated 'encounter'-type actor (dnd5e/sw5e) from existing world creatures. Each member is referenced by actorId or uuid; quantity sets how many of that creature. Use this to build ready-to-run encounters with creatures.",
+        inputSchema: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', description: 'Encounter name' },
+            folderName: {
+              type: 'string',
+              description:
+                'Actor folder to place it in (created if missing). Default "Encounters".',
+            },
+            description: { type: 'string', description: 'Optional description text' },
+            members: {
+              type: 'array',
+              description: 'Member creatures to add to the encounter',
+              items: {
+                type: 'object',
+                properties: {
+                  actorId: { type: 'string', description: 'World actor ID of the creature' },
+                  uuid: {
+                    type: 'string',
+                    description: 'Or full actor UUID, e.g. "Actor.abcd1234"',
+                  },
+                  quantity: {
+                    type: 'number',
+                    description: 'How many of this creature (default 1)',
+                    minimum: 1,
+                  },
+                },
+              },
+            },
+          },
+          required: ['name'],
+        },
+      },
+      {
+        name: 'update-encounter',
+        description:
+          "Add member creatures to (and/or rename/redescribe) an existing 'encounter'-type actor.",
+        inputSchema: {
+          type: 'object',
+          properties: {
+            actorId: { type: 'string', description: 'ID of the encounter actor to update' },
+            name: { type: 'string', description: 'New name (optional)' },
+            description: { type: 'string', description: 'New description (optional)' },
+            addMembers: {
+              type: 'array',
+              description: 'Member creatures to append',
+              items: {
+                type: 'object',
+                properties: {
+                  actorId: { type: 'string' },
+                  uuid: { type: 'string' },
+                  quantity: { type: 'number', minimum: 1 },
+                },
+              },
+            },
+          },
+          required: ['actorId'],
+        },
+      },
+      {
+        name: 'get-actor-raw',
+        description:
+          "Return an actor's full raw data (toObject) for inspecting any actor type's schema (encounter, group, vehicle, starship, etc.).",
+        inputSchema: {
+          type: 'object',
+          properties: {
+            actorId: { type: 'string', description: 'ID of the actor to read' },
+          },
+          required: ['actorId'],
+        },
+      },
     ];
   }
 
@@ -225,6 +300,95 @@ export class ActorCreationTools {
       return this.formatCompendiumEntryResponse(fullEntry);
     } catch (error) {
       this.errorHandler.handleToolError(error, 'get-compendium-entry-full', 'compendium retrieval');
+    }
+  }
+
+  /**
+   * Handle creating a populated encounter-type actor
+   */
+  async handleCreateEncounter(args: any): Promise<any> {
+    const memberSchema = z.object({
+      actorId: z.string().optional(),
+      uuid: z.string().optional(),
+      quantity: z.number().min(1).optional(),
+    });
+    const schema = z.object({
+      name: z.string().min(1, 'name is required'),
+      folderName: z.string().optional(),
+      description: z.string().optional(),
+      members: z.array(memberSchema).default([]),
+    });
+
+    const params = schema.parse(args);
+    this.logger.info('Creating encounter actor', {
+      name: params.name,
+      members: params.members.length,
+    });
+
+    try {
+      const result = await this.foundryClient.query('foundry-mcp-bridge.createEncounter', params);
+      const count = result.actor?.memberCount ?? 0;
+      const warn = result.warnings?.length ? `\n⚠️ ${result.warnings.join('; ')}` : '';
+      return {
+        success: result.success,
+        actor: result.actor,
+        message: `✅ Created encounter "${result.actor?.name}" with ${count} member type(s).${warn}`,
+      };
+    } catch (error) {
+      this.errorHandler.handleToolError(error, 'create-encounter', 'encounter creation');
+    }
+  }
+
+  /**
+   * Handle adding members to / updating an existing encounter actor
+   */
+  async handleUpdateEncounter(args: any): Promise<any> {
+    const memberSchema = z.object({
+      actorId: z.string().optional(),
+      uuid: z.string().optional(),
+      quantity: z.number().min(1).optional(),
+    });
+    const schema = z.object({
+      actorId: z.string().min(1, 'actorId is required'),
+      name: z.string().optional(),
+      description: z.string().optional(),
+      addMembers: z.array(memberSchema).default([]),
+    });
+
+    const params = schema.parse(args);
+    this.logger.info('Updating encounter actor', { actorId: params.actorId });
+
+    try {
+      const result = await this.foundryClient.query('foundry-mcp-bridge.updateEncounter', params);
+      const count = result.actor?.memberCount ?? 0;
+      const warn = result.warnings?.length ? `\n⚠️ ${result.warnings.join('; ')}` : '';
+      return {
+        success: result.success,
+        actor: result.actor,
+        message: `✅ Updated encounter "${result.actor?.name}" (now ${count} member type(s)).${warn}`,
+      };
+    } catch (error) {
+      this.errorHandler.handleToolError(error, 'update-encounter', 'encounter update');
+    }
+  }
+
+  /**
+   * Handle reading an actor's full raw data
+   */
+  async handleGetActorRaw(args: any): Promise<any> {
+    const schema = z.object({ actorId: z.string().min(1, 'actorId is required') });
+    const { actorId } = schema.parse(args);
+    this.logger.info('Reading raw actor data', { actorId });
+
+    try {
+      const raw = await this.foundryClient.query('foundry-mcp-bridge.getActorRaw', { actorId });
+      return {
+        success: true,
+        actor: raw,
+        message: `📄 Raw data for "${raw?.name}" (type: ${raw?.type}).`,
+      };
+    } catch (error) {
+      this.errorHandler.handleToolError(error, 'get-actor-raw', 'actor read');
     }
   }
 

@@ -130,15 +130,106 @@ export class QueryHandlers {
       this.handleGetAvailableConditions.bind(this);
 
     // D&D 5e queries
-    CONFIG.queries[`${modulePrefix}.addSaveFeatureToActor`] = this.handleAddSaveFeatureToActor.bind(this);
+    CONFIG.queries[`${modulePrefix}.addSaveFeatureToActor`] =
+      this.handleAddSaveFeatureToActor.bind(this);
     CONFIG.queries[`${modulePrefix}.createNpcActor`] = this.handleCreateNpcActor.bind(this);
     CONFIG.queries[`${modulePrefix}.addAttackToActor`] = this.handleAddAttackToActor.bind(this);
     CONFIG.queries[`${modulePrefix}.addAuraToActor`] = this.handleAddAuraToActor.bind(this);
-    CONFIG.queries[`${modulePrefix}.addPassiveFeatureToActor`] = this.handleAddPassiveFeatureToActor.bind(this);
-    CONFIG.queries[`${modulePrefix}.addAttackWithSaveToActor`] = this.handleAddAttackWithSaveToActor.bind(this);
-    CONFIG.queries[`${modulePrefix}.setActorSpellcasting`] = this.handleSetActorSpellcasting.bind(this);
+    CONFIG.queries[`${modulePrefix}.addPassiveFeatureToActor`] =
+      this.handleAddPassiveFeatureToActor.bind(this);
+    CONFIG.queries[`${modulePrefix}.addAttackWithSaveToActor`] =
+      this.handleAddAttackWithSaveToActor.bind(this);
+    CONFIG.queries[`${modulePrefix}.setActorSpellcasting`] =
+      this.handleSetActorSpellcasting.bind(this);
     CONFIG.queries[`${modulePrefix}.addSpellsToActor`] = this.handleAddSpellsToActor.bind(this);
-    CONFIG.queries[`${modulePrefix}.addFeaturesFromCompendium`] = this.handleAddFeaturesFromCompendium.bind(this);
+    CONFIG.queries[`${modulePrefix}.addFeaturesFromCompendium`] =
+      this.handleAddFeaturesFromCompendium.bind(this);
+
+    // Encounter actors (create/update/read)
+    CONFIG.queries[`${modulePrefix}.createEncounter`] = this.handleCreateEncounter.bind(this);
+    CONFIG.queries[`${modulePrefix}.updateEncounter`] = this.handleUpdateEncounter.bind(this);
+    CONFIG.queries[`${modulePrefix}.getActorRaw`] = this.handleGetActorRaw.bind(this);
+
+    // Combat / initiative tracker
+    CONFIG.queries[`${modulePrefix}.startCombat`] = this.handleStartCombat.bind(this);
+    CONFIG.queries[`${modulePrefix}.addToCombat`] = this.handleAddToCombat.bind(this);
+    CONFIG.queries[`${modulePrefix}.rollInitiative`] = this.handleRollInitiative.bind(this);
+    CONFIG.queries[`${modulePrefix}.advanceCombat`] = this.handleAdvanceCombat.bind(this);
+    CONFIG.queries[`${modulePrefix}.endCombat`] = this.handleEndCombat.bind(this);
+    CONFIG.queries[`${modulePrefix}.getCombatStatus`] = this.handleGetCombatStatus.bind(this);
+
+    // Scene management
+    CONFIG.queries[`${modulePrefix}.createScene`] = this.handleCreateScene.bind(this);
+    CONFIG.queries[`${modulePrefix}.updateScene`] = this.handleUpdateScene.bind(this);
+
+    // Actor & item mutation
+    CONFIG.queries[`${modulePrefix}.updateActor`] = this.handleUpdateActor.bind(this);
+    CONFIG.queries[`${modulePrefix}.applyDamage`] = this.handleApplyDamage.bind(this);
+    CONFIG.queries[`${modulePrefix}.applyHealing`] = this.handleApplyHealing.bind(this);
+    CONFIG.queries[`${modulePrefix}.addItemToActor`] = this.handleAddItemToActor.bind(this);
+    CONFIG.queries[`${modulePrefix}.updateItem`] = this.handleUpdateItem.bind(this);
+
+    // RollTables
+    CONFIG.queries[`${modulePrefix}.createRollTable`] = this.handleCreateRollTable.bind(this);
+    CONFIG.queries[`${modulePrefix}.rollTable`] = this.handleRollTable.bind(this);
+    CONFIG.queries[`${modulePrefix}.listRollTables`] = this.handleListRollTables.bind(this);
+    CONFIG.queries[`${modulePrefix}.getRollTable`] = this.handleGetRollTable.bind(this);
+    CONFIG.queries[`${modulePrefix}.updateRollTable`] = this.handleUpdateRollTable.bind(this);
+
+    // Expanded GM toolset — Tier 1: chat, users, world-config (read), token placement,
+    // active effects, generic journals, audio/playlists
+    CONFIG.queries[`${modulePrefix}.sendChatMessage`] = this.handleSendChatMessage.bind(this);
+    CONFIG.queries[`${modulePrefix}.listUsers`] = this.handleListUsers.bind(this);
+    CONFIG.queries[`${modulePrefix}.getWorldConfig`] = this.handleGetWorldConfig.bind(this);
+    CONFIG.queries[`${modulePrefix}.placeToken`] = this.handlePlaceToken.bind(this);
+    CONFIG.queries[`${modulePrefix}.applyActiveEffect`] = this.handleApplyActiveEffect.bind(this);
+    CONFIG.queries[`${modulePrefix}.removeActiveEffect`] = this.handleRemoveActiveEffect.bind(this);
+    CONFIG.queries[`${modulePrefix}.listActiveEffects`] = this.handleListActiveEffects.bind(this);
+    CONFIG.queries[`${modulePrefix}.createJournalDocument`] =
+      this.handleCreateJournalDocument.bind(this);
+    CONFIG.queries[`${modulePrefix}.addJournalPage`] = this.handleAddJournalPage.bind(this);
+    CONFIG.queries[`${modulePrefix}.listJournalPages`] = this.handleListJournalPages.bind(this);
+    CONFIG.queries[`${modulePrefix}.updateJournal`] = this.handleUpdateJournal.bind(this);
+    CONFIG.queries[`${modulePrefix}.listPlaylists`] = this.handleListPlaylists.bind(this);
+    CONFIG.queries[`${modulePrefix}.playPlaylist`] = this.handlePlayPlaylist.bind(this);
+    CONFIG.queries[`${modulePrefix}.stopPlaylist`] = this.handleStopPlaylist.bind(this);
+    CONFIG.queries[`${modulePrefix}.setPlaylistVolume`] = this.handleSetPlaylistVolume.bind(this);
+
+    // Expanded GM toolset — Tier 2: scene dressing + folders
+    CONFIG.queries[`${modulePrefix}.createWalls`] = this.handleCreateWalls.bind(this);
+    CONFIG.queries[`${modulePrefix}.createLight`] = this.handleCreateLight.bind(this);
+    CONFIG.queries[`${modulePrefix}.createTile`] = this.handleCreateTile.bind(this);
+    CONFIG.queries[`${modulePrefix}.createMeasuredTemplate`] =
+      this.handleCreateMeasuredTemplate.bind(this);
+    CONFIG.queries[`${modulePrefix}.createNote`] = this.handleCreateNote.bind(this);
+    CONFIG.queries[`${modulePrefix}.createDrawing`] = this.handleCreateDrawing.bind(this);
+    CONFIG.queries[`${modulePrefix}.createFolder`] = this.handleCreateFolder.bind(this);
+    CONFIG.queries[`${modulePrefix}.listFolders`] = this.handleListFolders.bind(this);
+    CONFIG.queries[`${modulePrefix}.moveDocumentToFolder`] =
+      this.handleMoveDocumentToFolder.bind(this);
+
+    // Expanded GM toolset — Tier 3: macros + guarded deletes
+    CONFIG.queries[`${modulePrefix}.listMacros`] = this.handleListMacros.bind(this);
+    CONFIG.queries[`${modulePrefix}.createMacro`] = this.handleCreateMacro.bind(this);
+    CONFIG.queries[`${modulePrefix}.executeMacro`] = this.handleExecuteMacro.bind(this);
+    CONFIG.queries[`${modulePrefix}.deleteDocument`] = this.handleDeleteDocument.bind(this);
+
+    // Expanded GM toolset — Tier 4: compendium authoring
+    CONFIG.queries[`${modulePrefix}.createCompendium`] = this.handleCreateCompendium.bind(this);
+    CONFIG.queries[`${modulePrefix}.importToCompendium`] = this.handleImportToCompendium.bind(this);
+    CONFIG.queries[`${modulePrefix}.authorWorldItem`] = this.handleAuthorWorldItem.bind(this);
+
+    // Add-on batch: deletions + character actions
+    CONFIG.queries[`${modulePrefix}.deleteSceneEmbedded`] =
+      this.handleDeleteSceneEmbedded.bind(this);
+    CONFIG.queries[`${modulePrefix}.deleteJournalPage`] = this.handleDeleteJournalPage.bind(this);
+    CONFIG.queries[`${modulePrefix}.deleteCompendium`] = this.handleDeleteCompendium.bind(this);
+    CONFIG.queries[`${modulePrefix}.rollActorCheck`] = this.handleRollActorCheck.bind(this);
+    CONFIG.queries[`${modulePrefix}.transferItem`] = this.handleTransferItem.bind(this);
+    CONFIG.queries[`${modulePrefix}.modifyCurrency`] = this.handleModifyCurrency.bind(this);
+    CONFIG.queries[`${modulePrefix}.awardXp`] = this.handleAwardXp.bind(this);
+    CONFIG.queries[`${modulePrefix}.applyRest`] = this.handleApplyRest.bind(this);
+    CONFIG.queries[`${modulePrefix}.duplicateActor`] = this.handleDuplicateActor.bind(this);
   }
 
   /**
@@ -1543,7 +1634,9 @@ export class QueryHandlers {
 
       return await this.dataAccess.updateWorldItems({ updates: data.updates });
     } catch (error) {
-      throw new Error(`Failed to update world items: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to update world items: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1566,7 +1659,9 @@ export class QueryHandlers {
         ...(data.nameFilter !== undefined ? { nameFilter: data.nameFilter } : {}),
       });
     } catch (error) {
-      throw new Error(`Failed to list world items: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to list world items: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1627,7 +1722,9 @@ export class QueryHandlers {
 
       return await this.dataAccess.addSaveFeatureToActor(data);
     } catch (error) {
-      throw new Error(`Failed to add save feature to actor: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to add save feature to actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1671,7 +1768,333 @@ export class QueryHandlers {
 
       return await this.dataAccess.createNpcActor(data);
     } catch (error) {
-      throw new Error(`Failed to create NPC actor: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to create NPC actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Handle creating a populated encounter-type actor
+   */
+  private async handleCreateEncounter(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) {
+        return { error: 'Access denied', success: false };
+      }
+      this.dataAccess.validateFoundryState();
+      if (!data.name) {
+        throw new Error('name is required');
+      }
+      return await this.dataAccess.createEncounterActor(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create encounter: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Handle adding members to / updating an existing encounter-type actor
+   */
+  private async handleUpdateEncounter(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) {
+        return { error: 'Access denied', success: false };
+      }
+      this.dataAccess.validateFoundryState();
+      if (!data.actorId) {
+        throw new Error('actorId is required');
+      }
+      return await this.dataAccess.updateEncounterActor(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to update encounter: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Handle reading an actor's full raw data (any actor type)
+   */
+  private async handleGetActorRaw(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) {
+        return { error: 'Access denied', success: false };
+      }
+      this.dataAccess.validateFoundryState();
+      if (!data.actorId) {
+        throw new Error('actorId is required');
+      }
+      return await this.dataAccess.getActorRaw(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to read actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Combat / initiative tracker
+  // ---------------------------------------------------------------------------
+
+  private async handleStartCombat(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.startCombat(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to start combat: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleAddToCombat(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!Array.isArray(data.tokenIds) || data.tokenIds.length === 0) {
+        throw new Error('tokenIds is required');
+      }
+      return await this.dataAccess.addToCombat(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to add to combat: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleRollInitiative(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.rollInitiative(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to roll initiative: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleAdvanceCombat(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.mode) throw new Error('mode is required');
+      return await this.dataAccess.advanceCombat(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to advance combat: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleEndCombat(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.endCombat(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to end combat: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleGetCombatStatus(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.getCombatStatus(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to get combat status: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Scene management
+  // ---------------------------------------------------------------------------
+
+  private async handleCreateScene(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.name) throw new Error('name is required');
+      return await this.dataAccess.createScene(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create scene: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleUpdateScene(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.sceneId) throw new Error('sceneId is required');
+      return await this.dataAccess.updateScene(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to update scene: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Actor & item mutation
+  // ---------------------------------------------------------------------------
+
+  private async handleUpdateActor(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.actorId) throw new Error('actorId is required');
+      return await this.dataAccess.updateActor(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to update actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleApplyDamage(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.applyDamage(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to apply damage: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleApplyHealing(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.applyHealing(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to apply healing: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleAddItemToActor(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.actorId) throw new Error('actorId is required');
+      return await this.dataAccess.addItemToActor(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to add item to actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleUpdateItem(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.itemId) throw new Error('itemId is required');
+      return await this.dataAccess.updateItem(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to update item: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // RollTables
+  // ---------------------------------------------------------------------------
+
+  private async handleCreateRollTable(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.name) throw new Error('name is required');
+      return await this.dataAccess.createRollTable(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create rolltable: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleRollTable(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.rollTable(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to roll table: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleListRollTables(_data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.listRollTables();
+    } catch (error) {
+      throw new Error(
+        `Failed to list rolltables: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleGetRollTable(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.getRollTable(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to get rolltable: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleUpdateRollTable(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.tableId) throw new Error('tableId is required');
+      return await this.dataAccess.updateRollTable(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to update rolltable: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1703,7 +2126,9 @@ export class QueryHandlers {
 
       return await this.dataAccess.addAttackToActor(data);
     } catch (error) {
-      throw new Error(`Failed to add attack to actor: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to add attack to actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1738,7 +2163,9 @@ export class QueryHandlers {
 
       return await this.dataAccess.addAuraToActor(data);
     } catch (error) {
-      throw new Error(`Failed to add aura to actor: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to add aura to actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1763,7 +2190,9 @@ export class QueryHandlers {
 
       return await this.dataAccess.addPassiveFeatureToActor(data);
     } catch (error) {
-      throw new Error(`Failed to add passive feature to actor: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to add passive feature to actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1780,20 +2209,22 @@ export class QueryHandlers {
       this.dataAccess.validateFoundryState();
 
       if (!data.actorIdentifier) throw new Error('actorIdentifier is required');
-      if (!data.featureName)     throw new Error('featureName is required');
-      if (!data.attackType)      throw new Error('attackType is required');
+      if (!data.featureName) throw new Error('featureName is required');
+      if (!data.attackType) throw new Error('attackType is required');
       if (!Array.isArray(data.damageParts) || data.damageParts.length === 0) {
         throw new Error('damageParts is required and must contain at least one element');
       }
       if (!data.saveAbility) throw new Error('saveAbility is required');
-      if (!data.saveDC)      throw new Error('saveDC is required');
+      if (!data.saveDC) throw new Error('saveDC is required');
       if (!Array.isArray(data.saveDamageParts) || data.saveDamageParts.length === 0) {
         throw new Error('saveDamageParts is required and must contain at least one element');
       }
 
       return await this.dataAccess.addAttackWithSaveToActor(data);
     } catch (error) {
-      throw new Error(`Failed to add attack+save to actor: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to add attack+save to actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1805,7 +2236,11 @@ export class QueryHandlers {
       if (!data.spellcastingClass) {
         throw new Error('spellcastingClass is required');
       }
-      if (typeof data.spellcastingLevel !== 'number' || data.spellcastingLevel < 1 || data.spellcastingLevel > 20) {
+      if (
+        typeof data.spellcastingLevel !== 'number' ||
+        data.spellcastingLevel < 1 ||
+        data.spellcastingLevel > 20
+      ) {
         throw new Error('spellcastingLevel must be a number between 1 and 20');
       }
       if (!data.effectiveAbility) {
@@ -1814,7 +2249,9 @@ export class QueryHandlers {
 
       return await this.dataAccess.setActorSpellcasting(data);
     } catch (error) {
-      throw new Error(`Failed to set actor spellcasting: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to set actor spellcasting: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1832,7 +2269,9 @@ export class QueryHandlers {
 
       return await this.dataAccess.addSpellsToActor(data);
     } catch (error) {
-      throw new Error(`Failed to add spells to actor: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to add spells to actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -1850,8 +2289,601 @@ export class QueryHandlers {
 
       return await this.dataAccess.addFeaturesFromCompendium(data);
     } catch (error) {
-      throw new Error(`Failed to add features from compendium: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(
+        `Failed to add features from compendium: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
+  // ===========================================================================
+  // Expanded GM toolset — Tier 1 handlers (all GM-gated)
+  // ===========================================================================
+
+  private async handleSendChatMessage(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.sendChatMessage(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to send chat message: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleListUsers(_data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.listUsers();
+    } catch (error) {
+      throw new Error(
+        `Failed to list users: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleGetWorldConfig(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.getWorldConfig(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to get world config: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handlePlaceToken(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.actorId) throw new Error('actorId is required');
+      return await this.dataAccess.placeToken(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to place token: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleApplyActiveEffect(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.name) throw new Error('name is required');
+      return await this.dataAccess.applyActiveEffect(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to apply active effect: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleRemoveActiveEffect(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.removeActiveEffect(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to remove active effect: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleListActiveEffects(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.listActiveEffects(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to list active effects: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateJournalDocument(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.name) throw new Error('name is required');
+      return await this.dataAccess.createJournalDocument(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create journal: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleAddJournalPage(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.addJournalPage(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to add journal page: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleListJournalPages(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.listJournalPages(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to list journal pages: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleUpdateJournal(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.journalId && !data.journalName)
+        throw new Error('journalId or journalName is required');
+      return await this.dataAccess.updateJournal(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to update journal: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleListPlaylists(_data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.listPlaylists();
+    } catch (error) {
+      throw new Error(
+        `Failed to list playlists: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handlePlayPlaylist(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.playPlaylist(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to play playlist: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleStopPlaylist(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.stopPlaylist(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to stop playlist: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleSetPlaylistVolume(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (data.volume == null) throw new Error('volume is required (0.0 - 1.0)');
+      return await this.dataAccess.setPlaylistVolume(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to set playlist volume: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ===========================================================================
+  // Expanded GM toolset — Tier 2 handlers (all GM-gated)
+  // ===========================================================================
+
+  private async handleCreateWalls(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!Array.isArray(data.walls) || !data.walls.length)
+        throw new Error('walls array is required');
+      return await this.dataAccess.createWalls(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create walls: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateLight(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (data.x == null || data.y == null) throw new Error('x and y are required');
+      return await this.dataAccess.createLight(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create light: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateTile(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.src) throw new Error('src (image path) is required');
+      return await this.dataAccess.createTile(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create tile: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateMeasuredTemplate(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.t) throw new Error('t (circle|cone|ray|rect) is required');
+      return await this.dataAccess.createMeasuredTemplate(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create measured template: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateNote(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (data.x == null || data.y == null) throw new Error('x and y are required');
+      return await this.dataAccess.createNote(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create note: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateDrawing(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (data.x == null || data.y == null) throw new Error('x and y are required');
+      return await this.dataAccess.createDrawing(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create drawing: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateFolder(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.name || !data.type) throw new Error('name and type are required');
+      return await this.dataAccess.createFolder(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create folder: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleListFolders(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.listFolders(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to list folders: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleMoveDocumentToFolder(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.documentType || !data.documentId)
+        throw new Error('documentType and documentId are required');
+      return await this.dataAccess.moveDocumentToFolder(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to move document: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ===========================================================================
+  // Expanded GM toolset — Tier 3 handlers (macros + guarded deletes)
+  // ===========================================================================
+
+  private async handleListMacros(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      return await this.dataAccess.listMacros(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to list macros: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleCreateMacro(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.name || !data.command) throw new Error('name and command are required');
+      return await this.dataAccess.createMacro(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create macro: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleExecuteMacro(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      // SECURITY: arbitrary code execution — gated behind an explicit, off-by-default setting.
+      const allowed = (game as any).settings?.get(MODULE_ID, 'allowMacroExecution');
+      if (!allowed) {
+        return {
+          success: false,
+          error:
+            'Macro execution is disabled. Enable "Allow Macro Execution" in the Foundry MCP Bridge module settings to use this tool.',
+        };
+      }
+      return await this.dataAccess.executeMacro(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to execute macro: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleDeleteDocument(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.documentType || !data.documentId)
+        throw new Error('documentType and documentId are required');
+      if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+      return await this.dataAccess.deleteDocument(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete document: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ===========================================================================
+  // Expanded GM toolset — Tier 4 handlers (compendium authoring)
+  // ===========================================================================
+
+  private async handleCreateCompendium(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.label || !data.type) throw new Error('label and type are required');
+      return await this.dataAccess.createCompendium(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to create compendium: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleImportToCompendium(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.packId || !data.documentType || !Array.isArray(data.documentIds)) {
+        throw new Error('packId, documentType, and documentIds[] are required');
+      }
+      return await this.dataAccess.importToCompendium(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to import to compendium: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleAuthorWorldItem(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.name || !data.type) throw new Error('name and type are required');
+      return await this.dataAccess.authorWorldItem(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to author world item: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ===========================================================================
+  // Add-on batch handlers (GM-gated; deletions require confirm)
+  // ===========================================================================
+
+  private async handleDeleteSceneEmbedded(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.embeddedType) throw new Error('embeddedType is required');
+      if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+      return await this.dataAccess.deleteSceneEmbedded(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete scene objects: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleDeleteJournalPage(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.journalId && !data.journalName)
+        throw new Error('journalId or journalName is required');
+      if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+      return await this.dataAccess.deleteJournalPage(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete journal page: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleDeleteCompendium(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.packId) throw new Error('packId is required');
+      if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+      return await this.dataAccess.deleteCompendium(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete compendium: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleRollActorCheck(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.checkType) throw new Error('checkType is required');
+      return await this.dataAccess.rollActorCheck(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to roll check: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleTransferItem(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.fromActorId || !data.itemId || !data.toActorId)
+        throw new Error('fromActorId, itemId, and toActorId are required');
+      return await this.dataAccess.transferItem(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to transfer item: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleModifyCurrency(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.currency || data.amount == null)
+        throw new Error('currency and amount are required');
+      return await this.dataAccess.modifyCurrency(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to modify currency: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleAwardXp(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!Array.isArray(data.actorIds) || !data.actorIds.length || data.amount == null) {
+        throw new Error('actorIds[] and amount are required');
+      }
+      return await this.dataAccess.awardXp(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to award XP: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleApplyRest(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (data.type !== 'short' && data.type !== 'long')
+        throw new Error('type must be "short" or "long"');
+      return await this.dataAccess.applyRest(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to apply rest: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  private async handleDuplicateActor(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+      this.dataAccess.validateFoundryState();
+      if (!data.actorId) throw new Error('actorId is required');
+      return await this.dataAccess.duplicateActor(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to duplicate actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
 }

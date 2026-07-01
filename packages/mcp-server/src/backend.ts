@@ -35,6 +35,22 @@ import { OwnershipTools } from './tools/ownership.js';
 import { MapGenerationTools } from './tools/map-generation.js';
 
 import { TokenManipulationTools } from './tools/token-manipulation.js';
+import { CombatTools } from './tools/combat.js';
+import { SceneManagementTools } from './tools/scene-management.js';
+import { ActorMutationTools } from './tools/actor-mutation.js';
+import { RollTableTools } from './tools/rolltable.js';
+import { ChatTools } from './tools/chat.js';
+import { WorldConfigTools } from './tools/world-config.js';
+import { TokenPlacementTools } from './tools/token-placement.js';
+import { ActiveEffectsTools } from './tools/active-effects.js';
+import { JournalTools } from './tools/journal.js';
+import { AudioTools } from './tools/audio.js';
+import { SceneDressingTools } from './tools/scene-dressing.js';
+import { FolderTools } from './tools/folders.js';
+import { MacroTools } from './tools/macros.js';
+import { DeletionTools } from './tools/deletion.js';
+import { CompendiumAuthoringTools } from './tools/compendium-authoring.js';
+import { CharacterActionsTools } from './tools/character-actions.js';
 
 import { DSA5CharacterCreator } from './systems/dsa5/character-creator.js';
 
@@ -190,15 +206,16 @@ function acquireLock(): boolean {
             if (evaluateLockFile(lockPid, LOCK_FILE) === 'orphaned') {
               console.error(
                 `Removing orphaned backend lock for PID ${lockPid} ` +
-                `(process is not node.exe or lock file is stale)`,
+                  `(process is not node.exe or lock file is stale)`
               );
-              try { fs.unlinkSync(LOCK_FILE); } catch {}
+              try {
+                fs.unlinkSync(LOCK_FILE);
+              } catch {}
               lockFd = fs.openSync(LOCK_FILE, 'wx');
             } else {
               // Backend is genuinely running — exit gracefully
               return false;
             }
-
           } catch {
             console.error(`Removing stale backend lock for PID ${lockPid}`);
 
@@ -1189,9 +1206,12 @@ async function startBackend(): Promise<void> {
 
   const dsa5CharacterCreator = new DSA5CharacterCreator({ foundryClient, logger });
 
-  const dnd5eAddFeatureTool              = new DnD5eAddFeatureTool({ foundryClient, logger });
-  const dnd5eNpcTools                    = new DnD5eNpcTools({ foundryClient, logger });
-  const dnd5eFeaturesFromCompendiumTools = new DnD5eFeaturesFromCompendiumTools({ foundryClient, logger });
+  const dnd5eAddFeatureTool = new DnD5eAddFeatureTool({ foundryClient, logger });
+  const dnd5eNpcTools = new DnD5eNpcTools({ foundryClient, logger });
+  const dnd5eFeaturesFromCompendiumTools = new DnD5eFeaturesFromCompendiumTools({
+    foundryClient,
+    logger,
+  });
 
   const questCreationTools = new QuestCreationTools({ foundryClient, logger });
 
@@ -1202,6 +1222,24 @@ async function startBackend(): Promise<void> {
   const ownershipTools = new OwnershipTools({ foundryClient, logger });
 
   const tokenManipulationTools = new TokenManipulationTools({ foundryClient, logger });
+
+  const combatTools = new CombatTools({ foundryClient, logger });
+  const sceneManagementTools = new SceneManagementTools({ foundryClient, logger });
+  const actorMutationTools = new ActorMutationTools({ foundryClient, logger });
+  const rollTableTools = new RollTableTools({ foundryClient, logger });
+
+  const chatTools = new ChatTools({ foundryClient, logger });
+  const worldConfigTools = new WorldConfigTools({ foundryClient, logger });
+  const tokenPlacementTools = new TokenPlacementTools({ foundryClient, logger });
+  const activeEffectsTools = new ActiveEffectsTools({ foundryClient, logger });
+  const journalTools = new JournalTools({ foundryClient, logger });
+  const audioTools = new AudioTools({ foundryClient, logger });
+  const sceneDressingTools = new SceneDressingTools({ foundryClient, logger });
+  const folderTools = new FolderTools({ foundryClient, logger });
+  const macroTools = new MacroTools({ foundryClient, logger });
+  const deletionTools = new DeletionTools({ foundryClient, logger });
+  const compendiumAuthoringTools = new CompendiumAuthoringTools({ foundryClient, logger });
+  const characterActionsTools = new CharacterActionsTools({ foundryClient, logger });
 
   // Initialize mapgen-style backend components for map generation
   let mapGenerationJobQueue: any = null;
@@ -1424,6 +1462,24 @@ async function startBackend(): Promise<void> {
 
     ...tokenManipulationTools.getToolDefinitions(),
 
+    ...combatTools.getToolDefinitions(),
+    ...sceneManagementTools.getToolDefinitions(),
+    ...actorMutationTools.getToolDefinitions(),
+    ...rollTableTools.getToolDefinitions(),
+
+    ...chatTools.getToolDefinitions(),
+    ...worldConfigTools.getToolDefinitions(),
+    ...tokenPlacementTools.getToolDefinitions(),
+    ...activeEffectsTools.getToolDefinitions(),
+    ...journalTools.getToolDefinitions(),
+    ...audioTools.getToolDefinitions(),
+    ...sceneDressingTools.getToolDefinitions(),
+    ...folderTools.getToolDefinitions(),
+    ...macroTools.getToolDefinitions(),
+    ...deletionTools.getToolDefinitions(),
+    ...compendiumAuthoringTools.getToolDefinitions(),
+    ...characterActionsTools.getToolDefinitions(),
+
     ...mapGenerationTools.getToolDefinitions(),
   ];
 
@@ -1568,6 +1624,227 @@ async function startBackend(): Promise<void> {
 
                   break;
 
+                case 'create-encounter':
+                  result = await actorCreationTools.handleCreateEncounter(args);
+
+                  break;
+
+                case 'update-encounter':
+                  result = await actorCreationTools.handleUpdateEncounter(args);
+
+                  break;
+
+                case 'get-actor-raw':
+                  result = await actorCreationTools.handleGetActorRaw(args);
+
+                  break;
+
+                // Combat / initiative tracker tools
+                case 'start-combat':
+                  result = await combatTools.handleStartCombat(args);
+                  break;
+                case 'add-to-combat':
+                  result = await combatTools.handleAddToCombat(args);
+                  break;
+                case 'roll-initiative':
+                  result = await combatTools.handleRollInitiative(args);
+                  break;
+                case 'advance-combat':
+                  result = await combatTools.handleAdvanceCombat(args);
+                  break;
+                case 'end-combat':
+                  result = await combatTools.handleEndCombat(args);
+                  break;
+                case 'get-combat-status':
+                  result = await combatTools.handleGetCombatStatus(args);
+                  break;
+
+                // Scene management tools
+                case 'create-scene':
+                  result = await sceneManagementTools.handleCreateScene(args);
+                  break;
+                case 'update-scene':
+                  result = await sceneManagementTools.handleUpdateScene(args);
+                  break;
+
+                // Actor & item mutation tools
+                case 'update-actor':
+                  result = await actorMutationTools.handleUpdateActor(args);
+                  break;
+                case 'apply-damage':
+                  result = await actorMutationTools.handleApplyDamage(args);
+                  break;
+                case 'apply-healing':
+                  result = await actorMutationTools.handleApplyHealing(args);
+                  break;
+                case 'add-item-to-actor':
+                  result = await actorMutationTools.handleAddItemToActor(args);
+                  break;
+                case 'update-item':
+                  result = await actorMutationTools.handleUpdateItem(args);
+                  break;
+
+                // RollTable tools
+                case 'create-rolltable':
+                  result = await rollTableTools.handleCreateRollTable(args);
+                  break;
+                case 'roll-table':
+                  result = await rollTableTools.handleRollTable(args);
+                  break;
+                case 'list-rolltables':
+                  result = await rollTableTools.handleListRollTables(args);
+                  break;
+                case 'get-rolltable':
+                  result = await rollTableTools.handleGetRollTable(args);
+                  break;
+                case 'update-rolltable':
+                  result = await rollTableTools.handleUpdateRollTable(args);
+                  break;
+
+                // Chat & players
+                case 'send-chat-message':
+                  result = await chatTools.handleSendChatMessage(args);
+                  break;
+                case 'list-users':
+                  result = await chatTools.handleListUsers(args);
+                  break;
+
+                // World config (read-only)
+                case 'get-world-config':
+                  result = await worldConfigTools.handleGetWorldConfig(args);
+                  break;
+
+                // Token placement
+                case 'place-token':
+                  result = await tokenPlacementTools.handlePlaceToken(args);
+                  break;
+
+                // Active effects
+                case 'apply-active-effect':
+                  result = await activeEffectsTools.handleApplyActiveEffect(args);
+                  break;
+                case 'remove-active-effect':
+                  result = await activeEffectsTools.handleRemoveActiveEffect(args);
+                  break;
+                case 'list-active-effects':
+                  result = await activeEffectsTools.handleListActiveEffects(args);
+                  break;
+
+                // Journals (generic)
+                case 'create-journal':
+                  result = await journalTools.handleCreateJournal(args);
+                  break;
+                case 'add-journal-page':
+                  result = await journalTools.handleAddJournalPage(args);
+                  break;
+                case 'list-journal-pages':
+                  result = await journalTools.handleListJournalPages(args);
+                  break;
+                case 'update-journal':
+                  result = await journalTools.handleUpdateJournal(args);
+                  break;
+
+                // Audio / playlists
+                case 'list-playlists':
+                  result = await audioTools.handleListPlaylists(args);
+                  break;
+                case 'play-playlist':
+                  result = await audioTools.handlePlayPlaylist(args);
+                  break;
+                case 'stop-playlist':
+                  result = await audioTools.handleStopPlaylist(args);
+                  break;
+                case 'set-playlist-volume':
+                  result = await audioTools.handleSetPlaylistVolume(args);
+                  break;
+
+                // Scene dressing
+                case 'create-walls':
+                  result = await sceneDressingTools.handleCreateWalls(args);
+                  break;
+                case 'create-light':
+                  result = await sceneDressingTools.handleCreateLight(args);
+                  break;
+                case 'create-tile':
+                  result = await sceneDressingTools.handleCreateTile(args);
+                  break;
+                case 'create-measured-template':
+                  result = await sceneDressingTools.handleCreateMeasuredTemplate(args);
+                  break;
+                case 'create-note':
+                  result = await sceneDressingTools.handleCreateNote(args);
+                  break;
+                case 'create-drawing':
+                  result = await sceneDressingTools.handleCreateDrawing(args);
+                  break;
+
+                // Folders
+                case 'create-folder':
+                  result = await folderTools.handleCreateFolder(args);
+                  break;
+                case 'list-folders':
+                  result = await folderTools.handleListFolders(args);
+                  break;
+                case 'move-to-folder':
+                  result = await folderTools.handleMoveToFolder(args);
+                  break;
+
+                // Macros
+                case 'list-macros':
+                  result = await macroTools.handleListMacros(args);
+                  break;
+                case 'create-macro':
+                  result = await macroTools.handleCreateMacro(args);
+                  break;
+                case 'execute-macro':
+                  result = await macroTools.handleExecuteMacro(args);
+                  break;
+
+                // Guarded deletion
+                case 'delete-document':
+                  result = await deletionTools.handleDeleteDocument(args);
+                  break;
+                case 'delete-scene-embedded':
+                  result = await deletionTools.handleDeleteSceneEmbedded(args);
+                  break;
+                case 'delete-journal-page':
+                  result = await deletionTools.handleDeleteJournalPage(args);
+                  break;
+                case 'delete-compendium':
+                  result = await deletionTools.handleDeleteCompendium(args);
+                  break;
+
+                // Compendium authoring
+                case 'create-compendium':
+                  result = await compendiumAuthoringTools.handleCreateCompendium(args);
+                  break;
+                case 'import-to-compendium':
+                  result = await compendiumAuthoringTools.handleImportToCompendium(args);
+                  break;
+                case 'create-world-item':
+                  result = await compendiumAuthoringTools.handleCreateWorldItem(args);
+                  break;
+
+                // Character actions (dnd5e/sw5e)
+                case 'roll-check':
+                  result = await characterActionsTools.handleRollCheck(args);
+                  break;
+                case 'transfer-item':
+                  result = await characterActionsTools.handleTransferItem(args);
+                  break;
+                case 'modify-currency':
+                  result = await characterActionsTools.handleModifyCurrency(args);
+                  break;
+                case 'award-xp':
+                  result = await characterActionsTools.handleAwardXp(args);
+                  break;
+                case 'apply-rest':
+                  result = await characterActionsTools.handleApplyRest(args);
+                  break;
+                case 'duplicate-actor':
+                  result = await characterActionsTools.handleDuplicateActor(args);
+                  break;
+
                 // DSA5 character creation tools
 
                 case 'create-dsa5-character-from-archetype':
@@ -1583,20 +1860,18 @@ async function startBackend(): Promise<void> {
                 // D&D 5e tools
 
                 case 'dnd5e-add-feature':
-
                   result = await dnd5eAddFeatureTool.handleAddFeature(args);
 
                   break;
 
                 case 'dnd5e-create-npc':
-
                   result = await dnd5eNpcTools.handleCreateNpc(args);
 
                   break;
 
                 case 'dnd5e-add-features-from-compendium':
-
-                  result = await dnd5eFeaturesFromCompendiumTools.handleAddFeaturesFromCompendium(args);
+                  result =
+                    await dnd5eFeaturesFromCompendiumTools.handleAddFeaturesFromCompendium(args);
 
                   break;
 

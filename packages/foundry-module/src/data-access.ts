@@ -6210,7 +6210,7 @@ export class FoundryDataAccess {
    */
   private async getOrCreateFolder(
     folderName: string,
-    type: 'Actor' | 'JournalEntry'
+    type: 'Actor' | 'JournalEntry' | 'Scene' | 'RollTable' | 'Item' | 'Playlist' | 'Macro' | 'Cards'
   ): Promise<string | null> {
     try {
       // Look for existing folder
@@ -7131,7 +7131,7 @@ export class FoundryDataAccess {
       if ((game.system as any).id !== 'dnd5e') {
         throw new Error(
           `addSaveFeatureToActor requires D&D 5e. ` +
-          `Current system: "${(game.system as any).id}".`,
+            `Current system: "${(game.system as any).id}".`
         );
       }
 
@@ -7140,7 +7140,7 @@ export class FoundryDataAccess {
       if (existing) {
         throw new Error(
           `Feature "${data.featureName}" already exists on actor "${actor.name}" ` +
-          `(id: ${existing.id}). Use a different name or remove the existing feature first.`,
+            `(id: ${existing.id}). Use a different name or remove the existing feature first.`
         );
       }
 
@@ -7209,7 +7209,7 @@ export class FoundryDataAccess {
               },
               damage: {
                 onSave: data.halfOnSave ? 'half' : 'none',
-                parts: data.damageParts.map((p) => ({
+                parts: data.damageParts.map(p => ({
                   custom: { enabled: false, formula: '' },
                   number: p.number,
                   denomination: p.denomination,
@@ -7232,24 +7232,27 @@ export class FoundryDataAccess {
       };
 
       // 7. Create embedded item
-      const [created] = await actor.createEmbeddedDocuments('Item', [itemData]) as any[];
+      const [created] = (await actor.createEmbeddedDocuments('Item', [itemData])) as any[];
 
-      this.auditLog('addSaveFeatureToActor', { actorId: actor.id, featureName: data.featureName }, 'success');
+      this.auditLog(
+        'addSaveFeatureToActor',
+        { actorId: actor.id, featureName: data.featureName },
+        'success'
+      );
 
       // 8. Return structured result
       return {
         success: true,
-        item:  { id: created.id,    name: created.name },
-        actor: { id: actor.id,      name: actor.name },
+        item: { id: created.id, name: created.name },
+        actor: { id: actor.id, name: actor.name },
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to add save feature to actor`, error);
       this.auditLog(
         'addSaveFeatureToActor',
         { actorIdentifier: data.actorIdentifier, featureName: data.featureName },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
@@ -7299,29 +7302,26 @@ export class FoundryDataAccess {
       // 1. System guard
       if ((game.system as any).id !== 'dnd5e') {
         throw new Error(
-          `createNpcActor requires D&D 5e. ` +
-          `Current system: "${(game.system as any).id}".`,
+          `createNpcActor requires D&D 5e. ` + `Current system: "${(game.system as any).id}".`
         );
       }
 
       // 2. Duplicate check by name — only against other NPCs, so a player
       //    character sharing the name does not block NPC creation.
-      const existingActor = game.actors?.find(
-        (a: any) => a.name === data.name && a.type === 'npc',
-      );
+      const existingActor = game.actors?.find((a: any) => a.name === data.name && a.type === 'npc');
       if (existingActor) {
         throw new Error(
           `NPC "${data.name}" already exists (id: ${existingActor.id}). ` +
-          `Use a different name or remove the existing NPC first.`,
+            `Use a different name or remove the existing NPC first.`
         );
       }
 
       // 3. Soft validation — collect warnings, do NOT block creation
       const warnings: string[] = [];
       const allDamageValues: Array<{ field: string; value: string }> = [
-        ...data.damageImmunities.map((v) => ({ field: 'damageImmunities', value: v })),
-        ...data.damageResistances.map((v) => ({ field: 'damageResistances', value: v })),
-        ...data.damageVulnerabilities.map((v) => ({ field: 'damageVulnerabilities', value: v })),
+        ...data.damageImmunities.map(v => ({ field: 'damageImmunities', value: v })),
+        ...data.damageResistances.map(v => ({ field: 'damageResistances', value: v })),
+        ...data.damageVulnerabilities.map(v => ({ field: 'damageVulnerabilities', value: v })),
       ];
       for (const { field, value } of allDamageValues) {
         if (!NPC_DAMAGE_CANONICAL.has(value)) {
@@ -7356,9 +7356,8 @@ export class FoundryDataAccess {
       };
 
       // 7. AC block — omit flat when mode is "default"
-      const acBlock = data.acMode === 'flat'
-        ? { calc: 'flat', flat: data.acValue }
-        : { calc: 'default' };
+      const acBlock =
+        data.acMode === 'flat' ? { calc: 'flat', flat: data.acValue } : { calc: 'default' };
 
       // 8. Build full actor data
       const actorData: any = {
@@ -7369,60 +7368,60 @@ export class FoundryDataAccess {
           attributes: {
             ac: acBlock,
             hp: {
-              value:   data.hpAverage,
-              max:     data.hpAverage,
-              temp:    0,
+              value: data.hpAverage,
+              max: data.hpAverage,
+              temp: 0,
               tempmax: 0,
               formula: data.hpFormula,
             },
             movement: {
-              walk:    data.walkSpeed,
-              fly:     data.flySpeed,
-              swim:    data.swimSpeed,
-              climb:   data.climbSpeed,
-              burrow:  data.burrowSpeed,
-              units:   'ft',
-              hover:   data.hover,
+              walk: data.walkSpeed,
+              fly: data.flySpeed,
+              swim: data.swimSpeed,
+              climb: data.climbSpeed,
+              burrow: data.burrowSpeed,
+              units: 'ft',
+              hover: data.hover,
               special: '',
             },
             senses: {
-              darkvision:  data.darkvision,
-              blindsight:  data.blindsight,
+              darkvision: data.darkvision,
+              blindsight: data.blindsight,
               tremorsense: data.tremorsense,
-              truesight:   data.truesight,
-              units:       'ft',
-              special:     data.specialSenses,
+              truesight: data.truesight,
+              units: 'ft',
+              special: data.specialSenses,
             },
           },
           details: {
-            cr:        normalizedCR,
+            cr: normalizedCR,
             type: {
-              value:   data.creatureType,
+              value: data.creatureType,
               subtype: data.creatureSubtype,
             },
             alignment: data.alignment,
             biography: {
-              value:  data.biography,
+              value: data.biography,
               public: '',
             },
             source: {
               revision: 1,
-              rules:    data.sourceRules,
-              book:     data.sourceBook,
-              page:     data.sourcePage,
-              custom:   '',
-              license:  '',
+              rules: data.sourceRules,
+              book: data.sourceBook,
+              page: data.sourcePage,
+              custom: '',
+              license: '',
             },
           },
           traits: {
             size: NPC_SIZE_MAP[data.size] ?? 'med',
-            di:   { value: data.damageImmunities,      custom: '', bypasses: [] },
-            dr:   { value: data.damageResistances,     custom: '', bypasses: [] },
-            dv:   { value: data.damageVulnerabilities, custom: '', bypasses: [] },
-            ci:   { value: data.conditionImmunities,   custom: '' },
+            di: { value: data.damageImmunities, custom: '', bypasses: [] },
+            dr: { value: data.damageResistances, custom: '', bypasses: [] },
+            dv: { value: data.damageVulnerabilities, custom: '', bypasses: [] },
+            ci: { value: data.conditionImmunities, custom: '' },
             languages: {
-              value:         data.languages,
-              custom:        data.languagesCustom,
+              value: data.languages,
+              custom: data.languagesCustom,
               communication: {},
             },
           },
@@ -7447,24 +7446,818 @@ export class FoundryDataAccess {
       return {
         success: true,
         actor: {
-          id:     actor.id,
-          name:   actor.name,
-          cr:     npcFormatCR(normalizedCR),
+          id: actor.id,
+          name: actor.name,
+          cr: npcFormatCR(normalizedCR),
           folder: folderId ?? null,
         },
         warnings,
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to create NPC actor`, error);
       this.auditLog(
         'createNpcActor',
         { name: data.name },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Encounter actors (create-encounter / update-encounter / get-actor-raw)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Resolve a member spec ({ actorId } and/or { uuid }) into an encounter member
+   * entry in the dnd5e "encounter" schema:
+   *   { uuid: "Actor.<id>", quantity: { value: <int>, formula: "" } }
+   * (Note: the "encounter" actor type keys members by UUID — distinct from the
+   * "group" actor type, which keys by `actor` document id.)
+   */
+  private async resolveEncounterMember(
+    m: { actorId?: string; uuid?: string; quantity?: number } | undefined
+  ): Promise<any | null> {
+    let actor: any = null;
+    if (m?.uuid) {
+      try {
+        actor = await fromUuid(m.uuid);
+      } catch {
+        actor = null;
+      }
+    }
+    if (!actor && m?.actorId) {
+      actor = (game as any).actors?.get(m.actorId) ?? null;
+    }
+    if (!actor) return null;
+    const qty = Math.max(0, Number(m?.quantity ?? 1)) || 1;
+    return { uuid: actor.uuid, quantity: { value: qty, formula: '' } };
+  }
+
+  async createEncounterActor(data: {
+    name: string;
+    folderName?: string;
+    description?: string;
+    members?: Array<{ actorId?: string; uuid?: string; quantity?: number }>;
+  }): Promise<any> {
+    this.validateFoundryState();
+
+    try {
+      const members: any[] = [];
+      const skipped: string[] = [];
+      for (const m of data.members ?? []) {
+        const resolved = await this.resolveEncounterMember(m);
+        if (resolved) members.push(resolved);
+        else skipped.push(m?.uuid || m?.actorId || 'unknown');
+      }
+
+      const folderId = await this.getOrCreateFolder(data.folderName || 'Encounters', 'Actor');
+
+      const actorData: any = {
+        name: data.name,
+        type: 'encounter',
+        system: {
+          description: { full: data.description ?? '', summary: '' },
+          members,
+        },
+      };
+      if (folderId) {
+        actorData.folder = folderId;
+      }
+
+      const actor = await Actor.create(actorData);
+      if (!actor) {
+        throw new Error(`Failed to create encounter actor "${data.name}"`);
+      }
+
+      this.auditLog(
+        'createEncounterActor',
+        { name: data.name, members: members.length },
+        'success'
+      );
+
+      return {
+        success: true,
+        actor: {
+          id: actor.id,
+          name: actor.name,
+          memberCount: members.length,
+          members: (actor.toObject() as any).system.members,
+          folder: folderId ?? null,
+        },
+        warnings: skipped.length ? [`Could not resolve members: ${skipped.join(', ')}`] : [],
+      };
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Failed to create encounter actor`, error);
+      this.auditLog(
+        'createEncounterActor',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async updateEncounterActor(data: {
+    actorId: string;
+    name?: string;
+    description?: string;
+    addMembers?: Array<{ actorId?: string; uuid?: string; quantity?: number }>;
+  }): Promise<any> {
+    this.validateFoundryState();
+
+    try {
+      const actor: any = (game as any).actors?.get(data.actorId);
+      if (!actor) {
+        throw new Error(`Actor ${data.actorId} not found`);
+      }
+      if (actor.type !== 'encounter') {
+        throw new Error(`Actor "${actor.name}" is type "${actor.type}", not "encounter".`);
+      }
+
+      const members: any[] = foundry.utils.deepClone(
+        (actor.toObject() as any).system.members ?? []
+      );
+      const skipped: string[] = [];
+      for (const m of data.addMembers ?? []) {
+        const resolved = await this.resolveEncounterMember(m);
+        if (resolved) members.push(resolved);
+        else skipped.push(m?.uuid || m?.actorId || 'unknown');
+      }
+
+      const update: any = { 'system.members': members };
+      if (data.name) {
+        update.name = data.name;
+      }
+      if (typeof data.description === 'string') {
+        update['system.description.full'] = data.description;
+      }
+
+      await actor.update(update);
+      this.auditLog(
+        'updateEncounterActor',
+        { id: data.actorId, added: (data.addMembers ?? []).length },
+        'success'
+      );
+
+      return {
+        success: true,
+        actor: {
+          id: actor.id,
+          name: actor.name,
+          memberCount: members.length,
+          members: (actor.toObject() as any).system.members,
+        },
+        warnings: skipped.length ? [`Could not resolve members: ${skipped.join(', ')}`] : [],
+      };
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Failed to update encounter actor`, error);
+      this.auditLog(
+        'updateEncounterActor',
+        { id: data.actorId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Return an actor's full raw data (toObject) so the MCP can inspect any actor
+   * type's schema (encounter, group, vehicle, starship, etc.).
+   */
+  getActorRaw(data: { actorId: string }): any {
+    this.validateFoundryState();
+    const actor: any = (game as any).actors?.get(data.actorId);
+    if (!actor) {
+      throw new Error(`Actor ${data.actorId} not found`);
+    }
+    return this.sanitizeData(actor.toObject());
+  }
+
+  // ===========================================================================
+  // Shared helpers for combat / scene / actor-mutation / rolltable tools
+  // ===========================================================================
+
+  /** Resolve a configured document class, respecting system subclasses. */
+  private getDocClass(name: string): any {
+    const g: any = globalThis as any;
+    if (typeof g.getDocumentClass === 'function') {
+      const cls = g.getDocumentClass(name);
+      if (cls) return cls;
+    }
+    return (g.CONFIG as any)?.[name]?.documentClass ?? g[name];
+  }
+
+  /** Resolve an actor by actorId, or by a token on the active scene. */
+  private resolveActorFromData(data: { actorId?: string; tokenId?: string }): any {
+    const g: any = game as any;
+    if (data.actorId) {
+      const a = g.actors?.get(data.actorId);
+      if (a) return a;
+    }
+    if (data.tokenId) {
+      const scene = g.scenes?.active;
+      const td = scene?.tokens?.get(data.tokenId);
+      if (td?.actor) return td.actor;
+    }
+    throw new Error('Actor not found (provide a valid actorId, or a tokenId on the active scene)');
+  }
+
+  // ===========================================================================
+  // Combat / initiative tracker
+  // ===========================================================================
+
+  private resolveCombat(combatId?: string): any {
+    const g: any = game as any;
+    const combat = combatId ? g.combats?.get(combatId) : g.combats?.active;
+    if (!combat) {
+      throw new Error(combatId ? `Combat ${combatId} not found` : 'No active combat');
+    }
+    return combat;
+  }
+
+  private summarizeCombat(combat: any): any {
+    const turns = (combat.turns ?? []).map((c: any) => {
+      const hp = c.actor?.system?.attributes?.hp;
+      return {
+        id: c.id,
+        name: c.name,
+        initiative: c.initiative ?? null,
+        actorId: c.actor?.id ?? c.actorId ?? null,
+        tokenId: c.tokenId ?? null,
+        hp: hp ? { value: hp.value, max: hp.max, temp: hp.temp ?? 0 } : null,
+        defeated: c.isDefeated ?? false,
+      };
+    });
+    return {
+      id: combat.id,
+      round: combat.round,
+      turn: combat.turn,
+      started: combat.started ?? false,
+      combatantCount: combat.combatants?.size ?? turns.length,
+      current: combat.combatant ? { id: combat.combatant.id, name: combat.combatant.name } : null,
+      combatants: turns,
+    };
+  }
+
+  private buildCombatantData(scene: any, tokenIds?: string[]): any[] {
+    const tokenDocs =
+      Array.isArray(tokenIds) && tokenIds.length
+        ? tokenIds.map(id => scene.tokens?.get(id)).filter(Boolean)
+        : Array.from(scene.tokens ?? []);
+    return (tokenDocs as any[]).map((td: any) => ({
+      tokenId: td.id,
+      sceneId: scene.id,
+      actorId: td.actorId ?? td.actor?.id ?? null,
+      hidden: td.hidden ?? false,
+    }));
+  }
+
+  async startCombat(data: {
+    sceneId?: string;
+    tokenIds?: string[];
+    rollInitiative?: boolean;
+    begin?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const g: any = game as any;
+      const scene = data.sceneId ? g.scenes?.get(data.sceneId) : g.scenes?.active;
+      if (!scene)
+        throw new Error(data.sceneId ? `Scene ${data.sceneId} not found` : 'No active scene');
+
+      const CombatCls = this.getDocClass('Combat');
+      const combat: any = await CombatCls.create({ scene: scene.id });
+      if (!combat) throw new Error('Failed to create combat');
+      if (typeof combat.activate === 'function') await combat.activate();
+
+      const combatantData = this.buildCombatantData(scene, data.tokenIds);
+      if (combatantData.length) {
+        await combat.createEmbeddedDocuments('Combatant', combatantData);
+      }
+      if (data.rollInitiative !== false && combat.combatants?.size) {
+        await combat.rollAll();
+      }
+      if (data.begin !== false && typeof combat.startCombat === 'function') {
+        await combat.startCombat();
+      }
+
+      this.auditLog(
+        'startCombat',
+        { scene: scene.id, combatants: combatantData.length },
+        'success'
+      );
+      return { success: true, combat: this.summarizeCombat(combat) };
+    } catch (error) {
+      this.auditLog(
+        'startCombat',
+        { sceneId: data.sceneId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async addToCombat(data: {
+    tokenIds: string[];
+    combatId?: string;
+    rollInitiative?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const combat = this.resolveCombat(data.combatId);
+    const scene = g.scenes?.get(combat.scene?.id) ?? g.scenes?.active;
+    if (!scene) throw new Error('Combat has no associated scene');
+
+    const combatantData = this.buildCombatantData(scene, data.tokenIds);
+    if (!combatantData.length) throw new Error('No valid tokens found to add');
+    const created: any[] = await combat.createEmbeddedDocuments('Combatant', combatantData);
+    if (data.rollInitiative !== false && created.length) {
+      await combat.rollInitiative(created.map(c => c.id));
+    }
+    this.auditLog('addToCombat', { added: created.length }, 'success');
+    return { success: true, added: created.length, combat: this.summarizeCombat(combat) };
+  }
+
+  async rollInitiative(data: { combatId?: string; combatantIds?: string[] }): Promise<any> {
+    this.validateFoundryState();
+    const combat = this.resolveCombat(data.combatId);
+    let rolled: number;
+    if (Array.isArray(data.combatantIds) && data.combatantIds.length) {
+      await combat.rollInitiative(data.combatantIds);
+      rolled = data.combatantIds.length;
+    } else {
+      await combat.rollAll();
+      rolled = combat.combatants?.size ?? 0;
+    }
+    this.auditLog('rollInitiative', { rolled }, 'success');
+    return { success: true, rolled, combat: this.summarizeCombat(combat) };
+  }
+
+  async advanceCombat(data: { mode: string; combatId?: string }): Promise<any> {
+    this.validateFoundryState();
+    const combat = this.resolveCombat(data.combatId);
+    switch (data.mode) {
+      case 'nextTurn':
+        await combat.nextTurn();
+        break;
+      case 'previousTurn':
+        await combat.previousTurn();
+        break;
+      case 'nextRound':
+        await combat.nextRound();
+        break;
+      case 'previousRound':
+        await combat.previousRound();
+        break;
+      default:
+        throw new Error(`Unknown mode "${data.mode}"`);
+    }
+    this.auditLog('advanceCombat', { mode: data.mode }, 'success');
+    return { success: true, combat: this.summarizeCombat(combat) };
+  }
+
+  async endCombat(data: { combatId?: string }): Promise<any> {
+    this.validateFoundryState();
+    const combat = this.resolveCombat(data.combatId);
+    const id = combat.id;
+    await combat.delete();
+    this.auditLog('endCombat', { id }, 'success');
+    return { success: true, endedCombatId: id };
+  }
+
+  async getCombatStatus(data: { combatId?: string }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const combat = data.combatId ? g.combats?.get(data.combatId) : g.combats?.active;
+    if (!combat) return { active: false, message: 'No active combat' };
+    return { active: true, ...this.summarizeCombat(combat) };
+  }
+
+  // ===========================================================================
+  // Scene management
+  // ===========================================================================
+
+  private gridTypeConst(gridType?: string): number | undefined {
+    if (!gridType) return undefined;
+    const C: any = (globalThis as any).CONST;
+    const T = C?.GRID_TYPES ?? {};
+    const map: Record<string, number> = {
+      gridless: T.GRIDLESS ?? 0,
+      square: T.SQUARE ?? 1,
+      hexOddR: T.HEXODDR ?? 2,
+      hexEvenR: T.HEXEVENR ?? 3,
+      hexOddQ: T.HEXODDQ ?? 4,
+      hexEvenQ: T.HEXEVENQ ?? 5,
+    };
+    return map[gridType];
+  }
+
+  async createScene(data: {
+    name: string;
+    background?: string;
+    width?: number;
+    height?: number;
+    gridSize?: number;
+    gridType?: string;
+    padding?: number;
+    folderName?: string;
+    activate?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const SceneCls = this.getDocClass('Scene');
+      const sceneData: any = { name: data.name };
+      if (data.background) sceneData.background = { src: data.background };
+      if (typeof data.width === 'number') sceneData.width = data.width;
+      if (typeof data.height === 'number') sceneData.height = data.height;
+      const grid: any = {};
+      if (typeof data.gridSize === 'number') grid.size = Math.max(50, Math.floor(data.gridSize));
+      const gt = this.gridTypeConst(data.gridType);
+      if (typeof gt === 'number') grid.type = gt;
+      if (Object.keys(grid).length) sceneData.grid = grid;
+      if (typeof data.padding === 'number') sceneData.padding = data.padding;
+      const folderId = data.folderName
+        ? await this.getOrCreateFolder(data.folderName, 'Scene')
+        : null;
+      if (folderId) sceneData.folder = folderId;
+
+      const scene: any = await SceneCls.create(sceneData);
+      if (!scene) throw new Error(`Failed to create scene "${data.name}"`);
+      if (data.activate && typeof scene.activate === 'function') await scene.activate();
+
+      this.auditLog('createScene', { name: data.name }, 'success');
+      return {
+        success: true,
+        scene: {
+          id: scene.id,
+          name: scene.name,
+          active: scene.active,
+          width: scene.width,
+          height: scene.height,
+        },
+      };
+    } catch (error) {
+      this.auditLog(
+        'createScene',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async updateScene(data: any): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const scene = g.scenes?.get(data.sceneId);
+    if (!scene) throw new Error(`Scene ${data.sceneId} not found`);
+
+    const update: any = {};
+    if (data.name) update.name = data.name;
+    if (data.background) update['background.src'] = data.background;
+    if (typeof data.width === 'number') update.width = data.width;
+    if (typeof data.height === 'number') update.height = data.height;
+    if (typeof data.gridSize === 'number')
+      update['grid.size'] = Math.max(50, Math.floor(data.gridSize));
+    const gt = this.gridTypeConst(data.gridType);
+    if (typeof gt === 'number') update['grid.type'] = gt;
+    if (typeof data.padding === 'number') update.padding = data.padding;
+    if (data.navName) update.navName = data.navName;
+    if (Object.keys(update).length) await scene.update(update);
+
+    if (typeof data.active === 'boolean') {
+      if (data.active && typeof scene.activate === 'function') await scene.activate();
+      else if (!data.active) await scene.update({ active: false });
+    }
+    this.auditLog('updateScene', { id: data.sceneId }, 'success');
+    return { success: true, scene: { id: scene.id, name: scene.name, active: scene.active } };
+  }
+
+  // ===========================================================================
+  // Actor & item mutation
+  // ===========================================================================
+
+  async updateActor(data: any): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const actor = g.actors?.get(data.actorId);
+    if (!actor) throw new Error(`Actor ${data.actorId} not found`);
+
+    const update: any = {};
+    if (data.name) update.name = data.name;
+    if (data.hp) {
+      if (typeof data.hp.value === 'number') update['system.attributes.hp.value'] = data.hp.value;
+      if (typeof data.hp.max === 'number') update['system.attributes.hp.max'] = data.hp.max;
+      if (typeof data.hp.temp === 'number') update['system.attributes.hp.temp'] = data.hp.temp;
+    }
+    if (data.abilities && typeof data.abilities === 'object') {
+      for (const [k, v] of Object.entries(data.abilities)) {
+        update[`system.abilities.${k}.value`] = v;
+      }
+    }
+    if (typeof data.biography === 'string')
+      update['system.details.biography.value'] = data.biography;
+    if (data.systemUpdates && typeof data.systemUpdates === 'object')
+      Object.assign(update, data.systemUpdates);
+
+    await actor.update(update);
+    this.auditLog('updateActor', { id: data.actorId, fields: Object.keys(update) }, 'success');
+    return {
+      success: true,
+      actor: { id: actor.id, name: actor.name, hp: actor.system?.attributes?.hp ?? null },
+    };
+  }
+
+  private async adjustHp(
+    data: { actorId?: string; tokenId?: string; amount: number },
+    delta: number
+  ): Promise<any> {
+    this.validateFoundryState();
+    const actor = this.resolveActorFromData(data);
+    const fu: any = (globalThis as any).foundry?.utils;
+    const hp =
+      (fu?.getProperty
+        ? fu.getProperty(actor, 'system.attributes.hp')
+        : actor.system?.attributes?.hp) ?? {};
+    const max = Number(hp.max ?? 0);
+    let value = Number(hp.value ?? 0);
+    let temp = Number(hp.temp ?? 0);
+    const previous = value;
+
+    if (delta < 0) {
+      let dmg = -delta;
+      if (temp > 0) {
+        const absorbed = Math.min(temp, dmg);
+        temp -= absorbed;
+        dmg -= absorbed;
+      }
+      value = Math.max(0, value - dmg);
+    } else {
+      value = max ? Math.min(max, value + delta) : value + delta;
+    }
+
+    const update: any = { 'system.attributes.hp.value': value };
+    if (delta < 0) update['system.attributes.hp.temp'] = temp;
+    await actor.update(update);
+    this.auditLog(delta < 0 ? 'applyDamage' : 'applyHealing', { id: actor.id, delta }, 'success');
+    return {
+      success: true,
+      actor: { id: actor.id, name: actor.name },
+      hp: { previous, value, max, temp },
+    };
+  }
+
+  async applyDamage(data: { actorId?: string; tokenId?: string; amount: number }): Promise<any> {
+    return this.adjustHp(data, -Math.abs(Number(data.amount) || 0));
+  }
+
+  async applyHealing(data: { actorId?: string; tokenId?: string; amount: number }): Promise<any> {
+    return this.adjustHp(data, Math.abs(Number(data.amount) || 0));
+  }
+
+  async addItemToActor(data: {
+    actorId: string;
+    packId?: string;
+    entryId?: string;
+    item?: any;
+    quantity?: number;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const fu: any = (globalThis as any).foundry?.utils;
+    const actor = g.actors?.get(data.actorId);
+    if (!actor) throw new Error(`Actor ${data.actorId} not found`);
+
+    let itemData: any;
+    if (data.packId && data.entryId) {
+      const pack = g.packs?.get(data.packId);
+      if (!pack) throw new Error(`Compendium pack ${data.packId} not found`);
+      const doc = await pack.getDocument(data.entryId);
+      if (!doc) throw new Error(`Entry ${data.entryId} not found in ${data.packId}`);
+      itemData = doc.toObject();
+      delete itemData._id;
+    } else if (data.item) {
+      itemData = fu?.deepClone ? fu.deepClone(data.item) : { ...data.item };
+    } else {
+      throw new Error('Provide packId + entryId, or inline item data');
+    }
+    if (typeof data.quantity === 'number') {
+      if (fu?.setProperty) fu.setProperty(itemData, 'system.quantity', data.quantity);
+      else (itemData.system = itemData.system || {}).quantity = data.quantity;
+    }
+
+    const created: any[] = await actor.createEmbeddedDocuments('Item', [itemData]);
+    const item = created?.[0];
+    if (!item) throw new Error('Failed to add item to actor');
+    this.auditLog('addItemToActor', { actorId: data.actorId, item: item.name }, 'success');
+    return {
+      success: true,
+      actor: { id: actor.id, name: actor.name },
+      item: { id: item.id, name: item.name, type: item.type },
+    };
+  }
+
+  async updateItem(data: {
+    itemId: string;
+    actorId?: string;
+    name?: string;
+    updates?: any;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    let item: any;
+    if (data.actorId) {
+      const actor = g.actors?.get(data.actorId);
+      if (!actor) throw new Error(`Actor ${data.actorId} not found`);
+      item = actor.items?.get(data.itemId);
+    } else {
+      item = g.items?.get(data.itemId);
+    }
+    if (!item) throw new Error(`Item ${data.itemId} not found`);
+
+    const update: any = { ...(data.updates || {}) };
+    if (data.name) update.name = data.name;
+    await item.update(update);
+    this.auditLog('updateItem', { id: data.itemId, actorId: data.actorId }, 'success');
+    return { success: true, item: { id: item.id, name: item.name, type: item.type } };
+  }
+
+  // ===========================================================================
+  // RollTables
+  // ===========================================================================
+
+  private findRollTable(data: { tableId?: string; name?: string }): any {
+    const g: any = game as any;
+    let t = data.tableId ? g.tables?.get(data.tableId) : null;
+    if (!t && data.name) {
+      t = g.tables?.find((x: any) => x.name?.toLowerCase() === data.name!.toLowerCase());
+    }
+    if (!t) throw new Error(`RollTable not found (${data.tableId || data.name})`);
+    return t;
+  }
+
+  private buildTableResults(results: any[], startAt = 1): any[] {
+    const C: any = (globalThis as any).CONST;
+    const TYPES = C?.TABLE_RESULT_TYPES ?? {};
+    const allHaveRange = results.every(r => Array.isArray(r.range) && r.range.length === 2);
+    let cursor = startAt;
+    return results.map(r => {
+      let range: number[];
+      if (allHaveRange) {
+        range = [Number(r.range[0]), Number(r.range[1])];
+      } else {
+        const span = Math.max(1, Math.floor(Number(r.weight) || 1));
+        range = [cursor, cursor + span - 1];
+        cursor += span;
+      }
+      const isDoc = !!r.documentUuid;
+      const entry: any = {
+        type: isDoc ? (TYPES.DOCUMENT ?? 'document') : (TYPES.TEXT ?? 'text'),
+        description: r.text ?? '',
+        text: r.text ?? '', // harmless extra for pre-v13 cores; ignored on v13
+        range,
+        weight: typeof r.weight === 'number' ? r.weight : range[1] - range[0] + 1,
+      };
+      if (r.img) entry.img = r.img;
+      if (isDoc) entry.documentUuid = r.documentUuid;
+      return entry;
+    });
+  }
+
+  async createRollTable(data: any): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const RollTableCls = this.getDocClass('RollTable');
+      const results = this.buildTableResults(data.results || []);
+      const maxHigh = results.reduce((m, r) => Math.max(m, r.range[1]), 0);
+      const formula = data.formula || `1d${maxHigh || results.length || 1}`;
+      const folderId = data.folderName
+        ? await this.getOrCreateFolder(data.folderName, 'RollTable')
+        : null;
+
+      const tableData: any = {
+        name: data.name,
+        description: data.description ?? '',
+        formula,
+        replacement: data.replacement ?? true,
+        displayRoll: data.displayRoll ?? true,
+        results,
+      };
+      if (folderId) tableData.folder = folderId;
+
+      const table: any = await RollTableCls.create(tableData);
+      if (!table) throw new Error(`Failed to create RollTable "${data.name}"`);
+
+      this.auditLog('createRollTable', { name: data.name, results: results.length }, 'success');
+      return {
+        success: true,
+        table: {
+          id: table.id,
+          name: table.name,
+          formula: table.formula,
+          resultCount: table.results?.size ?? results.length,
+        },
+      };
+    } catch (error) {
+      this.auditLog(
+        'createRollTable',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async rollTable(data: { tableId?: string; name?: string; toChat?: boolean }): Promise<any> {
+    this.validateFoundryState();
+    const table = this.findRollTable(data);
+    const { roll, results } = await table.roll();
+    if (data.toChat && typeof table.toMessage === 'function') {
+      await table.toMessage(results, { roll });
+    }
+    const mapped = (results ?? []).map((r: any) => ({
+      type: r.type,
+      text: r.description ?? r.text ?? '',
+      documentUuid: r.documentUuid ?? null,
+      documentName: r.name ?? null,
+    }));
+    return { success: true, tableName: table.name, roll: roll?.total ?? null, results: mapped };
+  }
+
+  async listRollTables(): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const tables = (g.tables ?? []).map((t: any) => ({
+      id: t.id,
+      name: t.name,
+      formula: t.formula,
+      resultCount: t.results?.size ?? 0,
+      folder: t.folder?.name ?? null,
+    }));
+    return { success: true, tables };
+  }
+
+  async getRollTable(data: { tableId?: string; name?: string }): Promise<any> {
+    this.validateFoundryState();
+    const table = this.findRollTable(data);
+    const results = Array.from(table.results ?? []).map((r: any) => ({
+      type: r.type,
+      text: r.description ?? r.text ?? '',
+      documentUuid: r.documentUuid ?? null,
+      range: r.range,
+      weight: r.weight,
+      img: r.img ?? null,
+    }));
+    return {
+      success: true,
+      id: table.id,
+      name: table.name,
+      formula: table.formula,
+      replacement: table.replacement,
+      displayRoll: table.displayRoll,
+      results,
+    };
+  }
+
+  async updateRollTable(data: any): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const table = g.tables?.get(data.tableId);
+    if (!table) throw new Error(`RollTable ${data.tableId} not found`);
+
+    const update: any = {};
+    if (data.name) update.name = data.name;
+    if (data.formula) update.formula = data.formula;
+    if (Object.keys(update).length) await table.update(update);
+
+    let added = 0;
+    if (Array.isArray(data.addResults) && data.addResults.length) {
+      const existingMax = Array.from(table.results ?? []).reduce(
+        (m: number, r: any) => Math.max(m, r.range?.[1] ?? 0),
+        0
+      );
+      const newResults = this.buildTableResults(data.addResults, existingMax + 1);
+      await table.createEmbeddedDocuments('TableResult', newResults);
+      added = newResults.length;
+    }
+
+    this.auditLog('updateRollTable', { id: data.tableId, added }, 'success');
+    return {
+      success: true,
+      table: {
+        id: table.id,
+        name: table.name,
+        formula: table.formula,
+        resultCount: table.results?.size ?? 0,
+      },
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -7487,26 +8280,30 @@ export class FoundryDataAccess {
 
       // 2. Duplicate check
       const existing = actor.items.find(
-        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase(),
+        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase()
       );
       if (existing) {
         throw new Error(
           `An item named "${data.featureName}" already exists on actor "${actor.name}". ` +
-          `Remove or rename it first.`,
+            `Remove or rename it first.`
         );
       }
 
       // 3. Soft validation — collect warnings, never block
       const warnings: string[] = [];
 
-      for (const part of (data.damageParts as Array<{ number: number; denomination: number; type: string }>)) {
+      for (const part of data.damageParts as Array<{
+        number: number;
+        denomination: number;
+        type: string;
+      }>) {
         if (!ATTACK_DAMAGE_CANONICAL.has(part.type)) {
           const msg = `Unknown damage type "${part.type}" — verify it matches dnd5e system values`;
           warnings.push(msg);
           console.warn(`[${MODULE_ID}] ${msg}`);
         }
       }
-      for (const prop of (data.properties as string[])) {
+      for (const prop of data.properties as string[]) {
         if (!ATTACK_PROPERTY_CANONICAL.has(prop)) {
           const msg = `Unknown weapon property "${prop}" — verify it matches dnd5e system values`;
           warnings.push(msg);
@@ -7518,27 +8315,30 @@ export class FoundryDataAccess {
       const activityId: string = (foundry.utils as any).randomID(16);
 
       // 5. Damage parts for the activity (all except the first — which is system.damage.base)
-      const activityDamageParts = (data.damageParts as Array<{ number: number; denomination: number; type: string }>)
+      const activityDamageParts = (
+        data.damageParts as Array<{ number: number; denomination: number; type: string }>
+      )
         .slice(1)
-        .map((p) => ({
-          types:        [p.type],
-          number:       p.number,
+        .map(p => ({
+          types: [p.type],
+          number: p.number,
           denomination: p.denomination,
-          bonus:        '',
-          scaling:      { mode: '', number: 1 },
-          custom:       { enabled: false },
+          bonus: '',
+          scaling: { mode: '', number: 1 },
+          custom: { enabled: false },
         }));
 
       // 6. Range object (system-level — holds the real range/reach)
-      const rangeObj = data.attackType === 'melee'
-        ? { value: data.reachFt ?? 5, long: null,                         units: 'ft' }
-        : { value: data.rangeFt,       long: data.longRangeFt ?? null,     units: 'ft' };
+      const rangeObj =
+        data.attackType === 'melee'
+          ? { value: data.reachFt ?? 5, long: null, units: 'ft' }
+          : { value: data.rangeFt, long: data.longRangeFt ?? null, units: 'ft' };
 
       // 7. Conditional 2024-only fields
       const sourceRules: string = data.sourceRules ?? '2014';
-      const masteryField    = sourceRules === '2024' ? { mastery: '' }                   : {};
-      const abilityField    = sourceRules === '2024' ? { ability: data.effectiveAbility } : {};
-      const classification  = sourceRules === '2014' ? 'weapon'                           : '';
+      const masteryField = sourceRules === '2024' ? { mastery: '' } : {};
+      const abilityField = sourceRules === '2024' ? { ability: data.effectiveAbility } : {};
+      const classification = sourceRules === '2014' ? 'weapon' : '';
 
       // 8. Build item data
       const itemData: Record<string, any> = {
@@ -7546,101 +8346,117 @@ export class FoundryDataAccess {
         type: 'weapon',
         system: {
           description: {
-            value:  data.description ?? '',
-            chat:   '',
+            value: data.description ?? '',
+            chat: '',
             unidentified: '',
           },
           source: {
             custom: '',
-            book:   data.sourceBook ?? '',
-            page:   data.sourcePage ?? '',
+            book: data.sourceBook ?? '',
+            page: data.sourcePage ?? '',
             license: '',
-            rules:  sourceRules,
+            rules: sourceRules,
           },
-          quantity:  1,
-          weight:    { value: 0, units: 'lb' },
-          price:     { value: 0, denomination: 'gp' },
+          quantity: 1,
+          weight: { value: 0, units: 'lb' },
+          price: { value: 0, denomination: 'gp' },
           attunement: '',
-          equipped:   data.equipped !== false,
-          rarity:     '',
+          equipped: data.equipped !== false,
+          rarity: '',
           identified: true,
-          activation:  {
-            type:      data.activationType ?? 'action',
-            value:     1,
+          activation: {
+            type: data.activationType ?? 'action',
+            value: 1,
             condition: '',
-            override:  false,
+            override: false,
           },
-          duration:   { value: '',  units: '' },
-          cover:      null,
-          target:     {
-            template:   { count: '', contiguous: false, type: '', size: '', width: '', height: '', units: '' },
-            affects:    { count: '', type: '', choice: false, special: '' },
-            prompt:     true,
-            override:   false,
+          duration: { value: '', units: '' },
+          cover: null,
+          target: {
+            template: {
+              count: '',
+              contiguous: false,
+              type: '',
+              size: '',
+              width: '',
+              height: '',
+              units: '',
+            },
+            affects: { count: '', type: '', choice: false, special: '' },
+            prompt: true,
+            override: false,
           },
-          range:       rangeObj,
-          uses:        { value: null, max: '', recovery: [], prompt: true },
-          damage:      {
+          range: rangeObj,
+          uses: { value: null, max: '', recovery: [], prompt: true },
+          damage: {
             base: {
-              types:        [(data.damageParts as any[])[0].type],
-              number:       (data.damageParts as any[])[0].number,
+              types: [(data.damageParts as any[])[0].type],
+              number: (data.damageParts as any[])[0].number,
               denomination: (data.damageParts as any[])[0].denomination,
-              bonus:        '',
-              scaling:      { mode: '', number: 1 },
-              custom:       { enabled: false },
+              bonus: '',
+              scaling: { mode: '', number: 1 },
+              custom: { enabled: false },
             },
           },
-          type:        { value: data.weaponClass ?? 'natural', baseItem: '' },
-          properties:  (data.properties as string[]),
-          proficient:  1,
+          type: { value: data.weaponClass ?? 'natural', baseItem: '' },
+          properties: data.properties as string[],
+          proficient: 1,
           magicalBonus: null,
           ...masteryField,
           activities: {
             [activityId]: {
-              _id:          activityId,
-              type:         'attack',
-              name:         '',
-              img:          '',
-              sort:         0,
-              description:  {},
-              activation:   {
-                type:      data.activationType ?? 'action',
-                value:     1,
+              _id: activityId,
+              type: 'attack',
+              name: '',
+              img: '',
+              sort: 0,
+              description: {},
+              activation: {
+                type: data.activationType ?? 'action',
+                value: 1,
                 condition: '',
-                override:  false,
+                override: false,
               },
-              duration:     { units: '', value: '', override: false },
-              target:       {
-                template:  { count: '', contiguous: false, type: '', size: '', width: '', height: '', units: '' },
-                affects:   { count: '', type: '', choice: false, special: '' },
-                prompt:    true,
-                override:  false,
+              duration: { units: '', value: '', override: false },
+              target: {
+                template: {
+                  count: '',
+                  contiguous: false,
+                  type: '',
+                  size: '',
+                  width: '',
+                  height: '',
+                  units: '',
+                },
+                affects: { count: '', type: '', choice: false, special: '' },
+                prompt: true,
+                override: false,
               },
-              range:        { units: 'self', override: false },
-              uses:         { spent: 0, max: '', recovery: [] },
-              consumption:  {
-                targets:   [],
-                scaling:   { allowed: false, max: '' },
+              range: { units: 'self', override: false },
+              uses: { spent: 0, max: '', recovery: [] },
+              consumption: {
+                targets: [],
+                scaling: { allowed: false, max: '' },
                 spellSlot: true,
               },
               attack: {
-                ability:   '',
-                bonus:     data.attackBonus > 0 ? String(data.attackBonus) : '',
-                critical:  { threshold: null },
-                flat:      false,
+                ability: '',
+                bonus: data.attackBonus > 0 ? String(data.attackBonus) : '',
+                critical: { threshold: null },
+                flat: false,
                 type: {
-                  value:         data.attackType ?? 'melee',
+                  value: data.attackType ?? 'melee',
                   classification: classification,
                 },
                 ...abilityField,
               },
               damage: {
-                critical:    { bonus: '' },
+                critical: { bonus: '' },
                 includeBase: true,
-                parts:       activityDamageParts,
+                parts: activityDamageParts,
               },
-              effects:  [],
-              save:     { ability: '', dc: { formula: '', calculation: '' } },
+              effects: [],
+              save: { ability: '', dc: { formula: '', calculation: '' } },
             },
           },
         },
@@ -7649,25 +8465,30 @@ export class FoundryDataAccess {
       // 9. Create the item on the actor
       const created = (await actor.createEmbeddedDocuments('Item', [itemData]))[0];
       if (!created) {
-        throw new Error(`Failed to create attack item "${data.featureName}" on actor "${actor.name}"`);
+        throw new Error(
+          `Failed to create attack item "${data.featureName}" on actor "${actor.name}"`
+        );
       }
 
-      this.auditLog('addAttackToActor', { actorId: actor.id, featureName: data.featureName }, 'success');
+      this.auditLog(
+        'addAttackToActor',
+        { actorId: actor.id, featureName: data.featureName },
+        'success'
+      );
 
       return {
-        success:  true,
-        actor:    { id: actor.id,    name: actor.name },
-        item:     { id: created.id,  name: created.name, type: 'weapon' },
+        success: true,
+        actor: { id: actor.id, name: actor.name },
+        item: { id: created.id, name: created.name, type: 'weapon' },
         warnings,
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to add attack to actor`, error);
       this.auditLog(
         'addAttackToActor',
         { actorIdentifier: data.actorIdentifier, featureName: data.featureName },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
@@ -7694,19 +8515,23 @@ export class FoundryDataAccess {
 
       // 2. Duplicate check (case-insensitive name match)
       const existing = actor.items.find(
-        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase(),
+        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase()
       );
       if (existing) {
         throw new Error(
           `An item named "${data.featureName}" already exists on actor "${actor.name}". ` +
-          `Remove or rename it first.`,
+            `Remove or rename it first.`
         );
       }
 
       // 3. Soft validation — collect warnings, never block
       const warnings: string[] = [];
 
-      for (const part of (data.damageParts as Array<{ number: number; denomination: number; type: string }>)) {
+      for (const part of data.damageParts as Array<{
+        number: number;
+        denomination: number;
+        type: string;
+      }>) {
         if (!AURA_DAMAGE_CANONICAL.has(part.type)) {
           const msg = `Unknown damage type "${part.type}" — verify it matches dnd5e system values`;
           warnings.push(msg);
@@ -7728,80 +8553,82 @@ export class FoundryDataAccess {
       const itemData = {
         name: data.featureName,
         type: 'feat',
-        img:  'systems/dnd5e/icons/svg/items/feature.svg',
+        img: 'systems/dnd5e/icons/svg/items/feature.svg',
         system: {
           description: { value: data.description ?? '', chat: '' },
           identifier,
           source: {
             revision: 1,
-            rules:    data.sourceRules ?? '2014',
-            custom:   '',
-            book:     data.sourceBook  ?? '',
-            page:     data.sourcePage  ?? '',
-            license:  '',
+            rules: data.sourceRules ?? '2014',
+            custom: '',
+            book: data.sourceBook ?? '',
+            page: data.sourcePage ?? '',
+            license: '',
           },
-          type:          { value: 'monster', subtype: '' },
-          uses:          { spent: 0, recovery: [], max: '' },
-          advancement:   [],
-          crewed:        false,
-          enchant:       {},
+          type: { value: 'monster', subtype: '' },
+          uses: { spent: 0, recovery: [], max: '' },
+          advancement: [],
+          crewed: false,
+          enchant: {},
           prerequisites: { items: [], repeatable: false, level: null },
-          properties:    [],
-          requirements:  '',
+          properties: [],
+          requirements: '',
           activities: {
             [activityId]: {
-              _id:  activityId,
-              type: 'damage',           // activity type: damage — no attack roll, no save
+              _id: activityId,
+              type: 'damage', // activity type: damage — no attack roll, no save
               name: '',
               sort: 0,
               activation: {
-                type:     data.activationType ?? 'action',
-                value:    1,
+                type: data.activationType ?? 'action',
+                value: 1,
                 override: false,
                 // NO condition — not present in real dnd5e 5.1.8 schema
               },
               consumption: {
-                scaling:   { allowed: false },
-                spellSlot: true,        // confirmed: true in real Banshee Wail schema
-                targets:   [],          // no uses management in V1
+                scaling: { allowed: false },
+                spellSlot: true, // confirmed: true in real Banshee Wail schema
+                targets: [], // no uses management in V1
               },
-              description: {},          // empty object — confirmed from real schema
+              description: {}, // empty object — confirmed from real schema
               duration: {
-                units:         'inst',
+                units: 'inst',
                 concentration: false,
-                override:      false,
+                override: false,
               },
               effects: [],
-              range:   { units: 'self', override: false }, // NO value, NO special
-              uses:    { spent: 0, recovery: [] },          // NO max field
+              range: { units: 'self', override: false }, // NO value, NO special
+              uses: { spent: 0, recovery: [] }, // NO max field
               target: {
                 template: {
                   contiguous: false,
-                  units:      data.areaUnits ?? 'ft',
-                  count:      '',
-                  type:       mappedAreaType,
-                  size:       String(data.areaSize),
-                  width:      '',
-                  height:     '',
+                  units: data.areaUnits ?? 'ft',
+                  count: '',
+                  type: mappedAreaType,
+                  size: String(data.areaSize),
+                  width: '',
+                  height: '',
                 },
                 affects: {
-                  count:   '',
-                  type:    data.affectsType ?? 'creature',
-                  choice:  false,
+                  count: '',
+                  type: data.affectsType ?? 'creature',
+                  choice: false,
                   special: '',
                 },
                 override: false,
-                prompt:   true,
+                prompt: true,
               },
               damage: {
-                critical: { allow: false },  // only this key — no bonus, no dice
-                parts: (data.damageParts as Array<{ number: number; denomination: number; type: string }>).map((p) => ({
-                  types:        [p.type],
-                  number:       p.number,
+                critical: { allow: false }, // only this key — no bonus, no dice
+                parts: (
+                  data.damageParts as Array<{ number: number; denomination: number; type: string }>
+                ).map(p => ({
+                  types: [p.type],
+                  number: p.number,
                   denomination: p.denomination,
-                  bonus:        '',
-                  scaling:      { mode: '', number: 1 }, // mode: '' required — from real schema
-                  custom:       { enabled: false },       // NO formula field
+                  bonus: '',
+                  scaling: { mode: '', number: 1 }, // mode: '' required — from real schema
+                  custom: { enabled: false }, // NO formula field
                 })),
                 // NO onSave — damage activity has no save concept
               },
@@ -7814,29 +8641,32 @@ export class FoundryDataAccess {
       };
 
       // 7. Create embedded item
-      const [created] = await actor.createEmbeddedDocuments('Item', [itemData]) as any[];
+      const [created] = (await actor.createEmbeddedDocuments('Item', [itemData])) as any[];
       if (!created) {
         throw new Error(
-          `Failed to create aura item "${data.featureName}" on actor "${actor.name}"`,
+          `Failed to create aura item "${data.featureName}" on actor "${actor.name}"`
         );
       }
 
-      this.auditLog('addAuraToActor', { actorId: actor.id, featureName: data.featureName }, 'success');
+      this.auditLog(
+        'addAuraToActor',
+        { actorId: actor.id, featureName: data.featureName },
+        'success'
+      );
 
       return {
-        success:  true,
-        actor:    { id: actor.id,    name: actor.name },
-        item:     { id: created.id,  name: created.name, type: 'feat' },
+        success: true,
+        actor: { id: actor.id, name: actor.name },
+        item: { id: created.id, name: created.name, type: 'feat' },
         warnings,
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to add aura to actor`, error);
       this.auditLog(
         'addAuraToActor',
         { actorIdentifier: data.actorIdentifier, featureName: data.featureName },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
@@ -7863,12 +8693,12 @@ export class FoundryDataAccess {
 
       // 2. Duplicate check (case-insensitive)
       const existing = actor.items.find(
-        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase(),
+        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase()
       );
       if (existing) {
         throw new Error(
           `An item named "${data.featureName}" already exists on actor "${actor.name}". ` +
-          `Remove or rename it first.`,
+            `Remove or rename it first.`
         );
       }
 
@@ -7879,54 +8709,57 @@ export class FoundryDataAccess {
       const itemData = {
         name: data.featureName,
         type: 'feat',
-        img:  'systems/dnd5e/icons/svg/items/feature.svg',
+        img: 'systems/dnd5e/icons/svg/items/feature.svg',
         system: {
           description: { value: data.description ?? '', chat: '' },
           identifier,
           source: {
             revision: 1,
-            rules:    data.sourceRules ?? '2014',
-            custom:   '',
-            book:     data.sourceBook  ?? '',
-            page:     data.sourcePage  ?? '',
-            license:  '',
+            rules: data.sourceRules ?? '2014',
+            custom: '',
+            book: data.sourceBook ?? '',
+            page: data.sourcePage ?? '',
+            license: '',
           },
-          type:          { value: 'monster', subtype: '' },
-          uses:          { spent: 0, recovery: [], max: '' },
-          advancement:   [],
-          crewed:        false,
-          enchant:       {},
+          type: { value: 'monster', subtype: '' },
+          uses: { spent: 0, recovery: [], max: '' },
+          advancement: [],
+          crewed: false,
+          enchant: {},
           prerequisites: { items: [], repeatable: false, level: null },
-          properties:    [],
-          requirements:  '',
-          activities:    {},  // empty — passive feature has no mechanical activity
+          properties: [],
+          requirements: '',
+          activities: {}, // empty — passive feature has no mechanical activity
         },
         effects: [],
       };
 
       // 5. Create embedded item
-      const [created] = await actor.createEmbeddedDocuments('Item', [itemData]) as any[];
+      const [created] = (await actor.createEmbeddedDocuments('Item', [itemData])) as any[];
       if (!created) {
         throw new Error(
-          `Failed to create passive feature "${data.featureName}" on actor "${actor.name}"`,
+          `Failed to create passive feature "${data.featureName}" on actor "${actor.name}"`
         );
       }
 
-      this.auditLog('addPassiveFeatureToActor', { actorId: actor.id, featureName: data.featureName }, 'success');
+      this.auditLog(
+        'addPassiveFeatureToActor',
+        { actorId: actor.id, featureName: data.featureName },
+        'success'
+      );
 
       return {
         success: true,
-        actor:   { id: actor.id,    name: actor.name },
-        item:    { id: created.id,  name: created.name, type: 'feat' },
+        actor: { id: actor.id, name: actor.name },
+        item: { id: created.id, name: created.name, type: 'feat' },
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to add passive feature to actor`, error);
       this.auditLog(
         'addPassiveFeatureToActor',
         { actorIdentifier: data.actorIdentifier, featureName: data.featureName },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
@@ -7954,19 +8787,19 @@ export class FoundryDataAccess {
 
       // 2. Duplicate check
       const existing = actor.items.find(
-        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase(),
+        (i: any) => i.name.toLowerCase() === data.featureName.toLowerCase()
       );
       if (existing) {
         throw new Error(
           `An item named "${data.featureName}" already exists on actor "${actor.name}". ` +
-          `Remove or rename it first.`,
+            `Remove or rename it first.`
         );
       }
 
       // 3. Soft validation — both damage groups unified
       const warnings: string[] = [];
       const allParts = [
-        ...(data.damageParts     as Array<{ type: string }>),
+        ...(data.damageParts as Array<{ type: string }>),
         ...(data.saveDamageParts as Array<{ type: string }>),
       ];
       for (const part of allParts) {
@@ -7979,41 +8812,45 @@ export class FoundryDataAccess {
 
       // 4. Generate two distinct activity IDs
       const attackActivityId: string = (foundry.utils as any).randomID(16);
-      const saveActivityId:   string = (foundry.utils as any).randomID(16);
+      const saveActivityId: string = (foundry.utils as any).randomID(16);
 
       // 5. Attack activity damage parts: damageParts[1+] (base is in system.damage.base)
-      const activityDamageParts = (data.damageParts as Array<{ number: number; denomination: number; type: string }>)
+      const activityDamageParts = (
+        data.damageParts as Array<{ number: number; denomination: number; type: string }>
+      )
         .slice(1)
-        .map((p) => ({
-          types:        [p.type],
-          number:       p.number,
+        .map(p => ({
+          types: [p.type],
+          number: p.number,
           denomination: p.denomination,
-          bonus:        '',
-          scaling:      { mode: '', number: 1 },
-          custom:       { enabled: false },
+          bonus: '',
+          scaling: { mode: '', number: 1 },
+          custom: { enabled: false },
         }));
 
       // 6. Save activity damage parts: ALL saveDamageParts (no base — independent)
-      const saveActivityDamageParts = (data.saveDamageParts as Array<{ number: number; denomination: number; type: string }>)
-        .map((p) => ({
-          types:        [p.type],
-          number:       p.number,
-          denomination: p.denomination,
-          bonus:        '',
-          scaling:      { mode: '', number: 1 },
-          custom:       { enabled: false },
-        }));
+      const saveActivityDamageParts = (
+        data.saveDamageParts as Array<{ number: number; denomination: number; type: string }>
+      ).map(p => ({
+        types: [p.type],
+        number: p.number,
+        denomination: p.denomination,
+        bonus: '',
+        scaling: { mode: '', number: 1 },
+        custom: { enabled: false },
+      }));
 
       // 7. System-level range (real reach/range — activity range is always 'self')
-      const rangeObj = data.attackType === 'melee'
-        ? { value: data.reachFt ?? 5, long: null,                     units: 'ft' }
-        : { value: data.rangeFt,       long: data.longRangeFt ?? null, units: 'ft' };
+      const rangeObj =
+        data.attackType === 'melee'
+          ? { value: data.reachFt ?? 5, long: null, units: 'ft' }
+          : { value: data.rangeFt, long: data.longRangeFt ?? null, units: 'ft' };
 
       // 8. Conditional 2024-only fields (same rules as Tipo A)
       const sourceRules: string = data.sourceRules ?? '2014';
-      const masteryField   = sourceRules === '2024' ? { mastery: '' }                   : {};
-      const abilityField   = sourceRules === '2024' ? { ability: data.effectiveAbility } : {};
-      const classification = sourceRules === '2014' ? 'weapon'                           : '';
+      const masteryField = sourceRules === '2024' ? { mastery: '' } : {};
+      const abilityField = sourceRules === '2024' ? { ability: data.effectiveAbility } : {};
+      const classification = sourceRules === '2014' ? 'weapon' : '';
 
       // 9. Build item data
       const itemData: Record<string, any> = {
@@ -8021,136 +8858,155 @@ export class FoundryDataAccess {
         type: 'weapon',
         system: {
           description: {
-            value:        data.description ?? '',
-            chat:         '',
+            value: data.description ?? '',
+            chat: '',
             unidentified: '',
           },
           source: {
-            custom:  '',
-            book:    data.sourceBook ?? '',
-            page:    data.sourcePage ?? '',
+            custom: '',
+            book: data.sourceBook ?? '',
+            page: data.sourcePage ?? '',
             license: '',
-            rules:   sourceRules,
+            rules: sourceRules,
           },
-          quantity:   1,
-          weight:     { value: 0, units: 'lb' },
-          price:      { value: 0, denomination: 'gp' },
+          quantity: 1,
+          weight: { value: 0, units: 'lb' },
+          price: { value: 0, denomination: 'gp' },
           attunement: '',
-          equipped:   data.equipped !== false,
-          rarity:     '',
+          equipped: data.equipped !== false,
+          rarity: '',
           identified: true,
           activation: {
-            type:      data.activationType ?? 'action',
-            value:     1,
+            type: data.activationType ?? 'action',
+            value: 1,
             condition: '',
-            override:  false,
-          },
-          duration: { value: '', units: '' },
-          cover:    null,
-          target:   {
-            template: { count: '', contiguous: false, type: '', size: '', width: '', height: '', units: '' },
-            affects:  { count: '', type: '', choice: false, special: '' },
-            prompt:   true,
             override: false,
           },
-          range:    rangeObj,
-          uses:     { value: null, max: '', recovery: [], prompt: true },
-          damage:   {
+          duration: { value: '', units: '' },
+          cover: null,
+          target: {
+            template: {
+              count: '',
+              contiguous: false,
+              type: '',
+              size: '',
+              width: '',
+              height: '',
+              units: '',
+            },
+            affects: { count: '', type: '', choice: false, special: '' },
+            prompt: true,
+            override: false,
+          },
+          range: rangeObj,
+          uses: { value: null, max: '', recovery: [], prompt: true },
+          damage: {
             base: {
-              types:        [(data.damageParts as any[])[0].type],
-              number:       (data.damageParts as any[])[0].number,
+              types: [(data.damageParts as any[])[0].type],
+              number: (data.damageParts as any[])[0].number,
               denomination: (data.damageParts as any[])[0].denomination,
-              bonus:        '',
-              scaling:      { mode: '', number: 1 },
-              custom:       { enabled: false },
+              bonus: '',
+              scaling: { mode: '', number: 1 },
+              custom: { enabled: false },
             },
           },
-          type:         { value: data.weaponClass ?? 'natural', baseItem: '' },
-          properties:   (data.properties as string[]),
-          proficient:   1,
+          type: { value: data.weaponClass ?? 'natural', baseItem: '' },
+          properties: data.properties as string[],
+          proficient: 1,
           magicalBonus: null,
           ...masteryField,
           activities: {
-
             // ── Activity 1: attack (sort 0) ───────────────────────────────
             [attackActivityId]: {
-              _id:         attackActivityId,
-              type:        'attack',
-              name:        '',
-              img:         '',
-              sort:        0,
+              _id: attackActivityId,
+              type: 'attack',
+              name: '',
+              img: '',
+              sort: 0,
               description: {},
-              activation:  {
-                type:      data.activationType ?? 'action',
-                value:     1,
+              activation: {
+                type: data.activationType ?? 'action',
+                value: 1,
                 condition: '',
-                override:  false,
-              },
-              duration:    { units: '', value: '', override: false },
-              target:      {
-                template: { count: '', contiguous: false, type: '', size: '', width: '', height: '', units: '' },
-                affects:  { count: '', type: '', choice: false, special: '' },
-                prompt:   true,
                 override: false,
               },
-              range:       { units: 'self', override: false },
-              uses:        { spent: 0, max: '', recovery: [] },
+              duration: { units: '', value: '', override: false },
+              target: {
+                template: {
+                  count: '',
+                  contiguous: false,
+                  type: '',
+                  size: '',
+                  width: '',
+                  height: '',
+                  units: '',
+                },
+                affects: { count: '', type: '', choice: false, special: '' },
+                prompt: true,
+                override: false,
+              },
+              range: { units: 'self', override: false },
+              uses: { spent: 0, max: '', recovery: [] },
               consumption: { targets: [], scaling: { allowed: false, max: '' }, spellSlot: true },
               attack: {
-                ability:  '',
-                bonus:    data.attackBonus > 0 ? String(data.attackBonus) : '',
+                ability: '',
+                bonus: data.attackBonus > 0 ? String(data.attackBonus) : '',
                 critical: { threshold: null },
-                flat:     false,
-                type:     { value: data.attackType ?? 'melee', classification },
+                flat: false,
+                type: { value: data.attackType ?? 'melee', classification },
                 ...abilityField,
               },
               damage: {
-                critical:    { bonus: '' },
+                critical: { bonus: '' },
                 includeBase: true,
-                parts:       activityDamageParts,
+                parts: activityDamageParts,
               },
               effects: [],
-              save:    { ability: '', dc: { formula: '', calculation: '' } },
+              save: { ability: '', dc: { formula: '', calculation: '' } },
             },
 
             // ── Activity 2: save (sort 1) ─────────────────────────────────
             [saveActivityId]: {
-              _id:         saveActivityId,
-              type:        'save',
-              name:        '',
-              sort:        1,
-              description: {},           // {} — not { chatFlavor: '' } (real schema confirmed)
-              activation:  {
-                type:     data.activationType ?? 'action',
-                value:    1,
+              _id: saveActivityId,
+              type: 'save',
+              name: '',
+              sort: 1,
+              description: {}, // {} — not { chatFlavor: '' } (real schema confirmed)
+              activation: {
+                type: data.activationType ?? 'action',
+                value: 1,
                 override: false,
                 // NO condition — per real schema
               },
-              duration:    { units: 'inst', concentration: false, override: false },
-              effects:     [],
-              range:       { units: 'self', override: false },
-              uses:        { spent: 0, recovery: [] },  // NO max
+              duration: { units: 'inst', concentration: false, override: false },
+              effects: [],
+              range: { units: 'self', override: false },
+              uses: { spent: 0, recovery: [] }, // NO max
               consumption: { scaling: { allowed: false }, spellSlot: true, targets: [] },
-              target:      {
+              target: {
                 template: {
-                  count: '', contiguous: false, type: '', size: '',
-                  width: '', height: '', units: '',
+                  count: '',
+                  contiguous: false,
+                  type: '',
+                  size: '',
+                  width: '',
+                  height: '',
+                  units: '',
                 },
-                affects:  { count: '1', type: 'creature', choice: false, special: '' },
+                affects: { count: '1', type: 'creature', choice: false, special: '' },
                 override: false,
-                prompt:   true,
+                prompt: true,
               },
               damage: {
                 onSave: data.saveOnSave ?? 'none',
-                parts:  saveActivityDamageParts,
+                parts: saveActivityDamageParts,
                 // NO includeBase — save damage is independent from weapon base damage
               },
               save: {
                 ability: [data.saveAbility],
-                dc:      { calculation: '', formula: String(data.saveDC) },
+                dc: { calculation: '', formula: String(data.saveDC) },
               },
             },
-
           },
         },
       };
@@ -8159,26 +9015,29 @@ export class FoundryDataAccess {
       const created = (await actor.createEmbeddedDocuments('Item', [itemData]))[0];
       if (!created) {
         throw new Error(
-          `Failed to create attack+save item "${data.featureName}" on actor "${actor.name}"`,
+          `Failed to create attack+save item "${data.featureName}" on actor "${actor.name}"`
         );
       }
 
-      this.auditLog('addAttackWithSaveToActor', { actorId: actor.id, featureName: data.featureName }, 'success');
+      this.auditLog(
+        'addAttackWithSaveToActor',
+        { actorId: actor.id, featureName: data.featureName },
+        'success'
+      );
 
       return {
-        success:  true,
-        actor:    { id: actor.id,    name: actor.name },
-        item:     { id: created.id,  name: created.name, type: 'weapon' },
+        success: true,
+        actor: { id: actor.id, name: actor.name },
+        item: { id: created.id, name: created.name, type: 'weapon' },
         warnings,
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to add attack+save to actor`, error);
       this.auditLog(
         'addAttackWithSaveToActor',
         { actorIdentifier: data.actorIdentifier, featureName: data.featureName },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
@@ -8202,10 +9061,10 @@ export class FoundryDataAccess {
         throw new Error(`Actor not found: "${data.actorIdentifier}"`);
       }
 
-      const cls        = data.spellcastingClass  as string;
-      const lvl        = data.spellcastingLevel  as number;
-      const ability    = data.effectiveAbility   as string;
-      const idx        = lvl - 1; // 0-based index into slot tables
+      const cls = data.spellcastingClass as string;
+      const lvl = data.spellcastingLevel as number;
+      const ability = data.effectiveAbility as string;
+      const idx = lvl - 1; // 0-based index into slot tables
       const warnings: string[] = [];
 
       // 2. Build flat updates object for a single actor.update() call
@@ -8218,14 +9077,13 @@ export class FoundryDataAccess {
         // ── Pact Magic ────────────────────────────────────────────────────────
         // All regular slots set to 0; pact slots from table
         for (let i = 1; i <= 9; i++) {
-          updates[`system.spells.spell${i}.max`]   = 0;
+          updates[`system.spells.spell${i}.max`] = 0;
           updates[`system.spells.spell${i}.value`] = 0;
         }
         const pact = WARLOCK_PACT_TABLE[idx];
-        updates['system.spells.pact.max']   = pact.max;
+        updates['system.spells.pact.max'] = pact.max;
         updates['system.spells.pact.value'] = pact.max;
         updates['system.spells.pact.level'] = pact.level;
-
       } else {
         // ── Regular spell slots ───────────────────────────────────────────────
         let slotRow: number[];
@@ -8236,7 +9094,7 @@ export class FoundryDataAccess {
           slotRow = HALF_CASTER_SLOTS[idx];
           if (lvl === 1) {
             warnings.push(
-              `${cls} level 1 has no spell slots — use level 2+ to unlock spellcasting`,
+              `${cls} level 1 has no spell slots — use level 2+ to unlock spellcasting`
             );
           }
         } else {
@@ -8246,7 +9104,7 @@ export class FoundryDataAccess {
 
         for (let i = 1; i <= 9; i++) {
           const n = slotRow[i - 1];
-          updates[`system.spells.spell${i}.max`]   = n;
+          updates[`system.spells.spell${i}.max`] = n;
           updates[`system.spells.spell${i}.value`] = n;
         }
       }
@@ -8260,11 +9118,12 @@ export class FoundryDataAccess {
         const pact = WARLOCK_PACT_TABLE[idx];
         slots['pact'] = { max: pact.max, level: pact.level };
       } else {
-        const slotRow = cls === 'artificer'
-          ? ARTIFICER_SLOTS[idx]
-          : (cls === 'paladin' || cls === 'ranger')
-            ? HALF_CASTER_SLOTS[idx]
-            : FULL_CASTER_SLOTS[idx];
+        const slotRow =
+          cls === 'artificer'
+            ? ARTIFICER_SLOTS[idx]
+            : cls === 'paladin' || cls === 'ranger'
+              ? HALF_CASTER_SLOTS[idx]
+              : FULL_CASTER_SLOTS[idx];
 
         for (let i = 1; i <= 9; i++) {
           (slots as Record<string, number>)[`spell${i}`] = slotRow[i - 1];
@@ -8274,18 +9133,17 @@ export class FoundryDataAccess {
       this.auditLog('setActorSpellcasting', { actorId: actor.id, cls, lvl, ability }, 'success');
 
       return {
-        actor:        { id: actor.id, name: actor.name },
+        actor: { id: actor.id, name: actor.name },
         spellcasting: { ability, slots },
         warnings,
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to set actor spellcasting`, error);
       this.auditLog(
         'setActorSpellcasting',
         { actorIdentifier: data.actorIdentifier, spellcastingClass: data.spellcastingClass },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
@@ -8309,13 +9167,13 @@ export class FoundryDataAccess {
         throw new Error(`Actor not found: "${data.actorIdentifier}"`);
       }
 
-      const spellNames:      string[] = data.spellNames;
+      const spellNames: string[] = data.spellNames;
       const compendiumPacks: string[] = data.compendiumPacks ?? ['dnd5e.spells'];
-      const warnings:        string[] = [];
+      const warnings: string[] = [];
 
       // ── Phase A: deduplicate input (case-insensitive) ─────────────────────
-      const seen            = new Set<string>();
-      const unique:  string[] = [];
+      const seen = new Set<string>();
+      const unique: string[] = [];
       const skipped: Array<{ name: string; reason: string }> = [];
 
       for (const name of spellNames) {
@@ -8330,9 +9188,9 @@ export class FoundryDataAccess {
 
       // ── Phase B: build pack index maps (once per pack) ────────────────────
       interface PackMap {
-        packId:    string;
+        packId: string;
         packLabel: string;
-        nameMap:   Map<string, string>; // lowercase name → _id
+        nameMap: Map<string, string>; // lowercase name → _id
       }
       const packMaps: PackMap[] = [];
 
@@ -8346,7 +9204,7 @@ export class FoundryDataAccess {
         // Q6: type guard — Item packs only
         if (pack.metadata.type !== 'Item') {
           warnings.push(
-            `Pack "${packId}" has type "${pack.metadata.type}", expected "Item" — skipped`,
+            `Pack "${packId}" has type "${pack.metadata.type}", expected "Item" — skipped`
           );
           continue;
         }
@@ -8368,21 +9226,21 @@ export class FoundryDataAccess {
       if (packMaps.length === 0) {
         throw new Error(
           'No valid compendium packs available — check the compendiumPacks parameter. ' +
-          'Valid pack IDs for D&D 5e: "dnd5e.spells" (2014) or "dnd5e.spells24" (2024).',
+            'Valid pack IDs for D&D 5e: "dnd5e.spells" (2014) or "dnd5e.spells24" (2024).'
         );
       }
 
       // ── Phase C: per-spell search + import ───────────────────────────────
-      const added:    Array<{ name: string; packId: string; packLabel: string; itemId: string }> = [];
+      const added: Array<{ name: string; packId: string; packLabel: string; itemId: string }> = [];
       const notFound: string[] = [];
-      const failed:   Array<{ name: string; error: string }> = [];
+      const failed: Array<{ name: string; error: string }> = [];
 
       for (const name of unique) {
         const normalizedName = name.toLowerCase();
 
         // 1. Duplicate check on actor (only items of type 'spell')
         const existing = (actor.items as any[]).find(
-          (i: any) => i.type === 'spell' && i.name?.toLowerCase() === normalizedName,
+          (i: any) => i.type === 'spell' && i.name?.toLowerCase() === normalizedName
         );
         if (existing) {
           skipped.push({ name, reason: 'already on actor' });
@@ -8405,13 +9263,15 @@ export class FoundryDataAccess {
         }
 
         // 3. Fetch full document from compendium
-        const pack     = game.packs.get(found.packId);
+        const pack = game.packs.get(found.packId);
         const document = await (pack as any).getDocument(found.entryId);
 
         if (!document) {
           // Entry was in index but document is missing (shouldn't happen, defensive)
           notFound.push(name);
-          warnings.push(`"${name}" found in index but document missing in pack "${found.packId}" — skipped`);
+          warnings.push(
+            `"${name}" found in index but document missing in pack "${found.packId}" — skipped`
+          );
           continue;
         }
 
@@ -8421,12 +9281,12 @@ export class FoundryDataAccess {
 
         // 5. Embed individually — per-spell error isolation
         try {
-          const [created] = await actor.createEmbeddedDocuments('Item', [spellData]) as any[];
+          const [created] = (await actor.createEmbeddedDocuments('Item', [spellData])) as any[];
           added.push({
             name,
-            packId:    found.packId,
+            packId: found.packId,
             packLabel: found.packLabel,
-            itemId:    created.id,
+            itemId: created.id,
           });
         } catch (embedErr) {
           failed.push({
@@ -8437,30 +9297,33 @@ export class FoundryDataAccess {
       }
 
       // ── Phase D: audit + return ───────────────────────────────────────────
-      this.auditLog('addSpellsToActor', {
-        actorId:  actor.id,
-        added:    added.length,
-        skipped:  skipped.length,
-        notFound: notFound.length,
-        failed:   failed.length,
-      }, 'success');
+      this.auditLog(
+        'addSpellsToActor',
+        {
+          actorId: actor.id,
+          added: added.length,
+          skipped: skipped.length,
+          notFound: notFound.length,
+          failed: failed.length,
+        },
+        'success'
+      );
 
       return {
-        actor:    { id: actor.id, name: actor.name },
+        actor: { id: actor.id, name: actor.name },
         added,
         skipped,
         notFound,
         failed,
         warnings,
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to add spells to actor`, error);
       this.auditLog(
         'addSpellsToActor',
         { actorIdentifier: data.actorIdentifier },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
@@ -8484,13 +9347,16 @@ export class FoundryDataAccess {
         throw new Error(`Actor not found: "${data.actorIdentifier}"`);
       }
 
-      const featureNames:    string[] = data.featureNames;
-      const compendiumPacks: string[] = data.compendiumPacks ?? ['dnd5e.monsterfeatures', 'dnd5e.classfeatures'];
-      const warnings:        string[] = [];
+      const featureNames: string[] = data.featureNames;
+      const compendiumPacks: string[] = data.compendiumPacks ?? [
+        'dnd5e.monsterfeatures',
+        'dnd5e.classfeatures',
+      ];
+      const warnings: string[] = [];
 
       // ── Phase A: deduplicate input (case-insensitive) ─────────────────────
-      const seen            = new Set<string>();
-      const unique:  string[] = [];
+      const seen = new Set<string>();
+      const unique: string[] = [];
       const skipped: Array<{ name: string; reason: string }> = [];
 
       for (const name of featureNames) {
@@ -8505,9 +9371,9 @@ export class FoundryDataAccess {
 
       // ── Phase B: build pack index maps (once per pack) ────────────────────
       interface PackMap {
-        packId:    string;
+        packId: string;
         packLabel: string;
-        nameMap:   Map<string, string>; // lowercase name → _id
+        nameMap: Map<string, string>; // lowercase name → _id
       }
       const packMaps: PackMap[] = [];
 
@@ -8521,7 +9387,7 @@ export class FoundryDataAccess {
         // Type guard — Item packs only
         if (pack.metadata.type !== 'Item') {
           warnings.push(
-            `Pack "${packId}" has type "${pack.metadata.type}", expected "Item" — skipped`,
+            `Pack "${packId}" has type "${pack.metadata.type}", expected "Item" — skipped`
           );
           continue;
         }
@@ -8543,16 +9409,16 @@ export class FoundryDataAccess {
       if (packMaps.length === 0) {
         throw new Error(
           'No valid compendium packs available — check the compendiumPacks parameter. ' +
-          'Valid pack IDs for D&D 5e: "dnd5e.monsterfeatures" or "dnd5e.classfeatures" (2014), ' +
-          '"dnd5e.monsterfeatures24" (2024 monster features). ' +
-          'Note: 2024 class features are embedded in class items and cannot be imported with this tool.',
+            'Valid pack IDs for D&D 5e: "dnd5e.monsterfeatures" or "dnd5e.classfeatures" (2014), ' +
+            '"dnd5e.monsterfeatures24" (2024 monster features). ' +
+            'Note: 2024 class features are embedded in class items and cannot be imported with this tool.'
         );
       }
 
       // ── Phase C: per-feature search + import ─────────────────────────────
-      const added:    Array<{ name: string; packId: string; packLabel: string; itemId: string }> = [];
+      const added: Array<{ name: string; packId: string; packLabel: string; itemId: string }> = [];
       const notFound: string[] = [];
-      const failed:   Array<{ name: string; error: string }> = [];
+      const failed: Array<{ name: string; error: string }> = [];
 
       for (const name of unique) {
         const normalizedName = name.toLowerCase();
@@ -8560,7 +9426,7 @@ export class FoundryDataAccess {
         // 1. Duplicate check on actor — name-only, any item type
         //    (feature names are semantically unique on an actor regardless of stored type)
         const existing = (actor.items as any[]).find(
-          (i: any) => i.name?.toLowerCase() === normalizedName,
+          (i: any) => i.name?.toLowerCase() === normalizedName
         );
         if (existing) {
           skipped.push({ name, reason: 'already on actor' });
@@ -8583,13 +9449,15 @@ export class FoundryDataAccess {
         }
 
         // 3. Fetch full document from compendium
-        const pack     = game.packs.get(found.packId);
+        const pack = game.packs.get(found.packId);
         const document = await (pack as any).getDocument(found.entryId);
 
         if (!document) {
           // Entry was in index but document is missing (shouldn't happen, defensive)
           notFound.push(name);
-          warnings.push(`"${name}" found in index but document missing in pack "${found.packId}" — skipped`);
+          warnings.push(
+            `"${name}" found in index but document missing in pack "${found.packId}" — skipped`
+          );
           continue;
         }
 
@@ -8599,12 +9467,12 @@ export class FoundryDataAccess {
 
         // 5. Embed individually — per-feature error isolation
         try {
-          const [created] = await actor.createEmbeddedDocuments('Item', [featureData]) as any[];
+          const [created] = (await actor.createEmbeddedDocuments('Item', [featureData])) as any[];
           added.push({
             name,
-            packId:    found.packId,
+            packId: found.packId,
             packLabel: found.packLabel,
-            itemId:    created.id,
+            itemId: created.id,
           });
         } catch (embedErr) {
           failed.push({
@@ -8615,35 +9483,1576 @@ export class FoundryDataAccess {
       }
 
       // ── Phase D: audit + return ───────────────────────────────────────────
-      this.auditLog('addFeaturesFromCompendium', {
-        actorId:  actor.id,
-        added:    added.length,
-        skipped:  skipped.length,
-        notFound: notFound.length,
-        failed:   failed.length,
-      }, 'success');
+      this.auditLog(
+        'addFeaturesFromCompendium',
+        {
+          actorId: actor.id,
+          added: added.length,
+          skipped: skipped.length,
+          notFound: notFound.length,
+          failed: failed.length,
+        },
+        'success'
+      );
 
       return {
-        actor:    { id: actor.id, name: actor.name },
+        actor: { id: actor.id, name: actor.name },
         added,
         skipped,
         notFound,
         failed,
         warnings,
       };
-
     } catch (error) {
       console.error(`[${MODULE_ID}] Failed to add features from compendium`, error);
       this.auditLog(
         'addFeaturesFromCompendium',
         { actorIdentifier: data.actorIdentifier },
         'failure',
-        error instanceof Error ? error.message : 'Unknown error',
+        error instanceof Error ? error.message : 'Unknown error'
       );
       throw error;
     }
   }
 
+  // ===========================================================================
+  // Expanded GM toolset — Tier 1: chat, users, world-config (read-only),
+  // token placement, active effects, generic journals, audio/playlists.
+  // All mutating methods are GM-gated at the query layer (queries.ts) + audited.
+  // ===========================================================================
+
+  private resolveChatStyle(style?: string): number {
+    const S: any = (globalThis as any).CONST?.CHAT_MESSAGE_STYLES ?? {};
+    switch (style) {
+      case 'ooc':
+        return S.OOC ?? 1;
+      case 'ic':
+        return S.IC ?? 2;
+      case 'emote':
+        return S.EMOTE ?? 3;
+      default:
+        return S.OTHER ?? 0;
+    }
+  }
+
+  private resolveUserIds(userIds?: string[], playerNames?: string[]): string[] {
+    const ids = new Set<string>();
+    for (const id of userIds ?? []) if (id) ids.add(id);
+    if (playerNames?.length) {
+      const lc = playerNames.map(n => n.toLowerCase());
+      for (const u of (game as any).users ?? []) {
+        if (u?.name && lc.includes(u.name.toLowerCase()) && u.id) ids.add(u.id);
+      }
+    }
+    return Array.from(ids);
+  }
+
+  async sendChatMessage(data: {
+    content: string;
+    speakerActorId?: string;
+    style?: string;
+    whisperToUserIds?: string[];
+    whisperToPlayerNames?: string[];
+    rollFormula?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const g: any = game as any;
+      if (!data.content && !data.rollFormula) throw new Error('content or rollFormula is required');
+
+      const speakerActor = data.speakerActorId ? g.actors?.get(data.speakerActorId) : null;
+      const speaker = speakerActor
+        ? (ChatMessage as any).getSpeaker({ actor: speakerActor })
+        : (ChatMessage as any).getSpeaker({ user: g.user });
+
+      const whisper = this.resolveUserIds(data.whisperToUserIds, data.whisperToPlayerNames);
+
+      const messageData: any = {
+        content: data.content ?? '',
+        speaker,
+        style: this.resolveChatStyle(data.style),
+        whisper,
+      };
+
+      let rollTotal: number | undefined;
+      if (data.rollFormula) {
+        const roll = await new (globalThis as any).Roll(data.rollFormula).evaluate();
+        rollTotal = roll.total;
+        messageData.rolls = [roll];
+        messageData.sound = (globalThis as any).CONFIG?.sounds?.dice;
+        if (!data.content) {
+          messageData.content = `<p>${data.rollFormula} = <strong>${roll.total}</strong></p>`;
+        }
+      }
+
+      const msg = await (ChatMessage as any).create(messageData);
+      this.auditLog(
+        'sendChatMessage',
+        { style: data.style, whisper: whisper.length, roll: data.rollFormula },
+        'success'
+      );
+      return {
+        success: true,
+        messageId: msg?.id ?? null,
+        whisperedTo: whisper.length,
+        rollTotal: rollTotal ?? null,
+      };
+    } catch (error) {
+      this.auditLog(
+        'sendChatMessage',
+        { style: data.style },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async listUsers(): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    return Array.from(g.users ?? []).map((u: any) => ({
+      id: u.id,
+      name: u.name,
+      isGM: !!u.isGM,
+      online: !!u.active,
+      role: u.role,
+      character: u.character ? { id: u.character.id, name: u.character.name } : null,
+    }));
+  }
+
+  /**
+   * READ-ONLY inspection of world/system/module/setting state. Never writes a setting.
+   */
+  async getWorldConfig(data?: { namespace?: string; includeSettings?: boolean }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const modules = Array.from(g.modules ?? [])
+      .filter((m: any) => m.active)
+      .map((m: any) => ({ id: m.id, title: m.title, version: m.version }));
+
+    const result: any = {
+      world: { id: g.world?.id, title: g.world?.title ?? g.world?.data?.title },
+      system: { id: g.system?.id, title: g.system?.title, version: g.system?.version },
+      coreVersion: g.version ?? g.data?.version,
+      activeModuleCount: modules.length,
+      activeModules: modules,
+    };
+
+    if (data?.includeSettings || data?.namespace) {
+      const settings: Record<string, any> = {};
+      const reg: Map<string, any> = g.settings?.settings ?? new Map();
+      for (const [fqKey, cfg] of reg.entries()) {
+        const parts = fqKey.split('.');
+        const ns = parts.shift() as string;
+        const key = parts.join('.');
+        if (data?.namespace && ns !== data.namespace) continue;
+        if (!data?.namespace && !cfg?.config) continue; // only user-facing settings unless a namespace is requested
+        try {
+          settings[fqKey] = g.settings.get(ns, key);
+        } catch {
+          /* client-scoped / unreadable — skip */
+        }
+      }
+      result.settings = settings;
+    }
+    return result;
+  }
+
+  async placeToken(data: {
+    actorId: string;
+    sceneId?: string;
+    x?: number;
+    y?: number;
+    count?: number;
+    hidden?: boolean;
+    name?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const g: any = game as any;
+      const scene = data.sceneId ? g.scenes?.get(data.sceneId) : g.scenes?.active;
+      if (!scene)
+        throw new Error(data.sceneId ? `Scene ${data.sceneId} not found` : 'No active scene');
+      const actor = g.actors?.get(data.actorId);
+      if (!actor) throw new Error(`Actor ${data.actorId} not found`);
+
+      const count = Math.max(1, Math.min(50, Number(data.count ?? 1)));
+      const gridSize = scene.grid?.size ?? scene.grid?.sizeX ?? 100;
+      const baseX = Number.isFinite(data.x) ? Number(data.x) : (scene.width ?? 1000) / 2;
+      const baseY = Number.isFinite(data.y) ? Number(data.y) : (scene.height ?? 1000) / 2;
+      const perRow = Math.ceil(Math.sqrt(count));
+
+      const tokenData: any[] = [];
+      for (let i = 0; i < count; i++) {
+        const proto = actor.prototypeToken.toObject();
+        if (proto.texture?.src?.startsWith?.('http')) proto.texture.src = null; // avoid remote-URL token art
+        tokenData.push({
+          ...proto,
+          name: data.name ?? proto.name,
+          x: baseX + (i % perRow) * gridSize,
+          y: baseY + Math.floor(i / perRow) * gridSize,
+          actorId: data.actorId,
+          hidden: data.hidden ?? proto.hidden ?? false,
+        });
+      }
+      const created = await scene.createEmbeddedDocuments('Token', tokenData);
+      this.auditLog(
+        'placeToken',
+        { actorId: data.actorId, scene: scene.id, count: created.length },
+        'success'
+      );
+      return {
+        success: created.length > 0,
+        sceneId: scene.id,
+        tokensCreated: created.length,
+        tokenIds: created.map((t: any) => t.id),
+      };
+    } catch (error) {
+      this.auditLog(
+        'placeToken',
+        { actorId: data.actorId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async applyActiveEffect(data: {
+    actorId?: string;
+    tokenId?: string;
+    name: string;
+    icon?: string;
+    changes?: Array<{ key: string; mode?: number; value: string | number; priority?: number }>;
+    seconds?: number;
+    rounds?: number;
+    turns?: number;
+    disabled?: boolean;
+    description?: string;
+    statusId?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const actor = this.resolveActorFromData(data);
+      if (!data.name) throw new Error('name is required');
+      const MODES: any = (globalThis as any).CONST?.ACTIVE_EFFECT_MODES ?? {};
+      const changes = (data.changes ?? []).map(c => ({
+        key: c.key,
+        mode: c.mode ?? MODES.ADD ?? 2,
+        value: String(c.value),
+        priority: c.priority ?? null,
+      }));
+      const duration: any = {};
+      if (data.seconds != null) duration.seconds = data.seconds;
+      if (data.rounds != null) duration.rounds = data.rounds;
+      if (data.turns != null) duration.turns = data.turns;
+
+      const effectData: any = {
+        name: data.name,
+        img: data.icon ?? 'icons/svg/aura.svg',
+        changes,
+        disabled: data.disabled ?? false,
+        description: data.description ?? '',
+        duration,
+        statuses: data.statusId ? [data.statusId] : [],
+      };
+      const created = await actor.createEmbeddedDocuments('ActiveEffect', [effectData]);
+      this.auditLog('applyActiveEffect', { actor: actor.id, name: data.name }, 'success');
+      return {
+        success: true,
+        actorId: actor.id,
+        effectId: created?.[0]?.id ?? null,
+        name: data.name,
+      };
+    } catch (error) {
+      this.auditLog(
+        'applyActiveEffect',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async removeActiveEffect(data: {
+    actorId?: string;
+    tokenId?: string;
+    effectId?: string;
+    name?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const actor = this.resolveActorFromData(data);
+      let effect: any = null;
+      if (data.effectId) effect = actor.effects.get(data.effectId);
+      if (!effect && data.name) {
+        const lc = data.name.toLowerCase();
+        effect = actor.effects.find((e: any) => (e.name ?? '').toLowerCase() === lc);
+      }
+      if (!effect) throw new Error('Active effect not found (provide effectId or name)');
+      const removedId = effect.id;
+      await effect.delete();
+      this.auditLog('removeActiveEffect', { actor: actor.id, effectId: removedId }, 'success');
+      return { success: true, actorId: actor.id, removedEffectId: removedId };
+    } catch (error) {
+      this.auditLog(
+        'removeActiveEffect',
+        { effectId: data.effectId, name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async listActiveEffects(data: { actorId?: string; tokenId?: string }): Promise<any> {
+    this.validateFoundryState();
+    const actor = this.resolveActorFromData(data);
+    const effects = Array.from(actor.effects ?? []).map((e: any) => ({
+      id: e.id,
+      name: e.name,
+      img: e.img,
+      disabled: !!e.disabled,
+      duration: e.duration
+        ? {
+            seconds: e.duration.seconds ?? null,
+            rounds: e.duration.rounds ?? null,
+            turns: e.duration.turns ?? null,
+          }
+        : null,
+      changes: (e.changes ?? []).map((c: any) => ({ key: c.key, mode: c.mode, value: c.value })),
+      statuses: Array.from(e.statuses ?? []),
+    }));
+    return { actorId: actor.id, effects };
+  }
+
+  private buildJournalPage(p: { name?: string; type?: string; text?: string; src?: string }): any {
+    if (p.type === 'image' || (p.src && !p.text)) {
+      return { name: p.name ?? 'Image', type: 'image', src: p.src ?? '' };
+    }
+    return { name: p.name ?? 'Page', type: 'text', text: { content: p.text ?? '' } };
+  }
+
+  async createJournalDocument(data: {
+    name: string;
+    folderName?: string;
+    content?: string;
+    pages?: Array<{ name?: string; type?: string; text?: string; src?: string }>;
+    playersCanSee?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      if (!data.name) throw new Error('name is required');
+      const pages: any[] = data.pages?.length
+        ? data.pages.map(p => this.buildJournalPage(p))
+        : [this.buildJournalPage({ name: data.name, type: 'text', text: data.content ?? '' })];
+
+      const OWN: any = (globalThis as any).CONST?.DOCUMENT_OWNERSHIP_LEVELS ?? {};
+      const journalData: any = {
+        name: data.name,
+        pages,
+        ownership: { default: data.playersCanSee ? (OWN.OBSERVER ?? 2) : (OWN.NONE ?? 0) },
+        folder: await this.getOrCreateFolder(data.folderName || data.name, 'JournalEntry'),
+      };
+      const journal = await (JournalEntry as any).create(journalData);
+      if (!journal) throw new Error('Failed to create journal entry');
+      this.auditLog('createJournalDocument', { name: data.name, pages: pages.length }, 'success');
+      return { success: true, id: journal.id, name: journal.name, pageCount: pages.length };
+    } catch (error) {
+      this.auditLog(
+        'createJournalDocument',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  private resolveJournal(data: {
+    journalId?: string | undefined;
+    journalName?: string | undefined;
+  }): any {
+    const g: any = game as any;
+    let journal: any = data.journalId ? g.journal?.get(data.journalId) : null;
+    if (!journal && data.journalName) {
+      const lc = data.journalName.toLowerCase();
+      journal = g.journal?.find((j: any) => (j.name ?? '').toLowerCase() === lc);
+    }
+    if (!journal) throw new Error('Journal not found (provide journalId or journalName)');
+    return journal;
+  }
+
+  async addJournalPage(data: {
+    journalId?: string;
+    journalName?: string;
+    name?: string;
+    type?: string;
+    text?: string;
+    src?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const journal = this.resolveJournal(data);
+      const pageData = this.buildJournalPage(data);
+      const created = await journal.createEmbeddedDocuments('JournalEntryPage', [pageData]);
+      this.auditLog('addJournalPage', { journal: journal.id, name: pageData.name }, 'success');
+      return {
+        success: true,
+        journalId: journal.id,
+        pageId: created?.[0]?.id ?? null,
+        pageCount: journal.pages?.size ?? null,
+      };
+    } catch (error) {
+      this.auditLog(
+        'addJournalPage',
+        { journalId: data.journalId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async listJournalPages(data: { journalId?: string; journalName?: string }): Promise<any> {
+    this.validateFoundryState();
+    const journal = this.resolveJournal(data);
+    const pages = Array.from(journal.pages ?? []).map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      type: p.type,
+    }));
+    return { journalId: journal.id, name: journal.name, pages };
+  }
+
+  /**
+   * Edit an existing journal entry and/or one of its pages: rename the entry, toggle player
+   * visibility, rename a page, and replace a text page's content or an image page's src.
+   */
+  async updateJournal(data: {
+    journalId?: string;
+    journalName?: string;
+    entryName?: string;
+    playersCanSee?: boolean;
+    pageId?: string;
+    pageName?: string;
+    pageNewName?: string;
+    text?: string;
+    src?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const journal = this.resolveJournal({
+        journalId: data.journalId,
+        journalName: data.journalName,
+      });
+      const changed: string[] = [];
+
+      // Entry-level edits
+      const entryUpdate: any = {};
+      if (typeof data.entryName === 'string') entryUpdate.name = data.entryName;
+      if (typeof data.playersCanSee === 'boolean') {
+        const OWN: any = (globalThis as any).CONST?.DOCUMENT_OWNERSHIP_LEVELS ?? {};
+        entryUpdate['ownership.default'] = data.playersCanSee
+          ? (OWN.OBSERVER ?? 2)
+          : (OWN.NONE ?? 0);
+      }
+      if (Object.keys(entryUpdate).length) {
+        await journal.update(entryUpdate);
+        changed.push('entry');
+      }
+
+      // Page-level edit (only if a page target or a page field was supplied)
+      const wantsPageEdit =
+        data.pageId ||
+        data.pageName ||
+        data.text != null ||
+        data.src != null ||
+        data.pageNewName != null;
+      if (wantsPageEdit) {
+        let page: any = null;
+        if (data.pageId) page = journal.pages.get(data.pageId);
+        if (!page && data.pageName) {
+          const lc = data.pageName.toLowerCase();
+          page = journal.pages.find((p: any) => (p.name ?? '').toLowerCase() === lc);
+        }
+        if (!page)
+          page = journal.pages.find((p: any) => p.type === 'text') ?? journal.pages.contents?.[0];
+        if (!page) throw new Error('No page found to edit (specify pageId or pageName)');
+
+        const pageUpdate: any = {};
+        if (typeof data.pageNewName === 'string') pageUpdate.name = data.pageNewName;
+        if (data.text != null) pageUpdate['text.content'] = data.text;
+        if (data.src != null) pageUpdate['src'] = data.src;
+        if (Object.keys(pageUpdate).length) {
+          await page.update(pageUpdate);
+          changed.push(`page:${page.id}`);
+        }
+
+        this.auditLog('updateJournal', { journal: journal.id, page: page.id, changed }, 'success');
+        return {
+          success: true,
+          journalId: journal.id,
+          pageId: page.id,
+          pageName: page.name,
+          changed,
+        };
+      }
+
+      this.auditLog('updateJournal', { journal: journal.id, changed }, 'success');
+      return { success: true, journalId: journal.id, name: journal.name, changed };
+    } catch (error) {
+      this.auditLog(
+        'updateJournal',
+        { journalId: data.journalId, journalName: data.journalName },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  private resolvePlaylist(data: { playlistId?: string; playlistName?: string }): any {
+    const g: any = game as any;
+    let pl: any = data.playlistId ? g.playlists?.get(data.playlistId) : null;
+    if (!pl && data.playlistName) {
+      const lc = data.playlistName.toLowerCase();
+      pl = g.playlists?.find((p: any) => (p.name ?? '').toLowerCase() === lc);
+    }
+    if (!pl) throw new Error('Playlist not found (provide playlistId or playlistName)');
+    return pl;
+  }
+
+  async listPlaylists(): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    return Array.from(g.playlists ?? []).map((pl: any) => ({
+      id: pl.id,
+      name: pl.name,
+      playing: !!pl.playing,
+      sounds: Array.from(pl.sounds ?? []).map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        playing: !!s.playing,
+      })),
+    }));
+  }
+
+  async playPlaylist(data: {
+    playlistId?: string;
+    playlistName?: string;
+    soundId?: string;
+    soundName?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const pl = this.resolvePlaylist(data);
+      let played = 'all';
+      if (data.soundId || data.soundName) {
+        let sound: any = data.soundId ? pl.sounds.get(data.soundId) : null;
+        if (!sound && data.soundName) {
+          const lc = data.soundName.toLowerCase();
+          sound = pl.sounds.find((s: any) => (s.name ?? '').toLowerCase() === lc);
+        }
+        if (!sound) throw new Error('Sound not found in playlist');
+        await pl.playSound(sound);
+        played = sound.name;
+      } else {
+        await pl.playAll();
+      }
+      this.auditLog('playPlaylist', { playlist: pl.id, sound: played }, 'success');
+      return { success: true, playlistId: pl.id, playing: played };
+    } catch (error) {
+      this.auditLog(
+        'playPlaylist',
+        { playlistId: data.playlistId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async stopPlaylist(data: {
+    playlistId?: string;
+    playlistName?: string;
+    all?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    if (data.all || (!data.playlistId && !data.playlistName)) {
+      const playing: any[] = Array.from(g.playlists ?? []).filter((p: any) => p.playing);
+      for (const p of playing) await p.stopAll();
+      this.auditLog('stopPlaylist', { stopped: playing.length }, 'success');
+      return { success: true, stoppedCount: playing.length };
+    }
+    const pl = this.resolvePlaylist(data);
+    await pl.stopAll();
+    this.auditLog('stopPlaylist', { playlist: pl.id }, 'success');
+    return { success: true, playlistId: pl.id };
+  }
+
+  async setPlaylistVolume(data: {
+    playlistId?: string;
+    playlistName?: string;
+    volume: number;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const pl = this.resolvePlaylist(data);
+    const vol = Math.max(0, Math.min(1, Number(data.volume)));
+    const updates = Array.from(pl.sounds ?? []).map((s: any) => ({ _id: s.id, volume: vol }));
+    if (updates.length) await pl.updateEmbeddedDocuments('PlaylistSound', updates);
+    this.auditLog('setPlaylistVolume', { playlist: pl.id, volume: vol }, 'success');
+    return { success: true, playlistId: pl.id, volume: vol, soundsUpdated: updates.length };
+  }
+
+  // ===========================================================================
+  // Tier 2: scene dressing (walls, lights, tiles, templates, notes, drawings)
+  // + folder organization. Embedded documents are created on a target scene.
+  // ===========================================================================
+
+  private resolveScene(sceneId?: string): any {
+    const g: any = game as any;
+    const scene = sceneId ? g.scenes?.get(sceneId) : g.scenes?.active;
+    if (!scene) throw new Error(sceneId ? `Scene ${sceneId} not found` : 'No active scene');
+    return scene;
+  }
+
+  async createWalls(data: { sceneId?: string; walls: Array<any> }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const scene = this.resolveScene(data.sceneId);
+      const C: any = (globalThis as any).CONST ?? {};
+      const SENSE = C.WALL_SENSE_TYPES ?? {};
+      const MOVE = C.WALL_MOVEMENT_TYPES ?? {};
+      const wallDocs: any[] = (data.walls ?? [])
+        .filter((w: any) => Array.isArray(w?.c) && w.c.length === 4)
+        .map((w: any) => ({
+          c: w.c,
+          move: w.move ?? MOVE.NORMAL ?? 20,
+          sight: w.sight ?? SENSE.NORMAL ?? 20,
+          sound: w.sound ?? SENSE.NORMAL ?? 20,
+          light: w.light ?? SENSE.NORMAL ?? 20,
+          dir: w.dir ?? 0,
+          door: w.door ?? 0,
+          ds: w.ds ?? 0,
+        }));
+      if (!wallDocs.length) throw new Error('No valid walls (each needs c: [x1,y1,x2,y2])');
+      const created = await scene.createEmbeddedDocuments('Wall', wallDocs);
+      this.auditLog('createWalls', { scene: scene.id, count: created.length }, 'success');
+      return {
+        success: true,
+        sceneId: scene.id,
+        created: created.length,
+        ids: created.map((d: any) => d.id),
+      };
+    } catch (error) {
+      this.auditLog(
+        'createWalls',
+        { sceneId: data.sceneId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async createLight(data: {
+    sceneId?: string;
+    x: number;
+    y: number;
+    dim?: number;
+    bright?: number;
+    color?: string;
+    alpha?: number;
+    angle?: number;
+    rotation?: number;
+    animationType?: string;
+    animationSpeed?: number;
+    animationIntensity?: number;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const scene = this.resolveScene(data.sceneId);
+      const lightDoc: any = {
+        x: data.x,
+        y: data.y,
+        rotation: data.rotation ?? 0,
+        config: {
+          dim: data.dim ?? 20,
+          bright: data.bright ?? 10,
+          color: data.color ?? null,
+          alpha: data.alpha ?? 0.5,
+          angle: data.angle ?? 360,
+          animation: {
+            type: data.animationType ?? null,
+            speed: data.animationSpeed ?? 5,
+            intensity: data.animationIntensity ?? 5,
+          },
+        },
+      };
+      const created = await scene.createEmbeddedDocuments('AmbientLight', [lightDoc]);
+      this.auditLog('createLight', { scene: scene.id }, 'success');
+      return { success: true, sceneId: scene.id, lightId: created?.[0]?.id ?? null };
+    } catch (error) {
+      this.auditLog(
+        'createLight',
+        { sceneId: data.sceneId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async createTile(data: {
+    sceneId?: string;
+    src: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation?: number;
+    alpha?: number;
+    overhead?: boolean;
+    elevation?: number;
+    hidden?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const scene = this.resolveScene(data.sceneId);
+      const tileDoc: any = {
+        texture: { src: data.src },
+        x: data.x,
+        y: data.y,
+        width: data.width,
+        height: data.height,
+        rotation: data.rotation ?? 0,
+        alpha: data.alpha ?? 1,
+        hidden: data.hidden ?? false,
+        elevation: data.elevation ?? (data.overhead ? 20 : 0),
+      };
+      const created = await scene.createEmbeddedDocuments('Tile', [tileDoc]);
+      this.auditLog('createTile', { scene: scene.id }, 'success');
+      return { success: true, sceneId: scene.id, tileId: created?.[0]?.id ?? null };
+    } catch (error) {
+      this.auditLog(
+        'createTile',
+        { sceneId: data.sceneId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async createMeasuredTemplate(data: {
+    sceneId?: string;
+    t: string;
+    x: number;
+    y: number;
+    distance: number;
+    direction?: number;
+    angle?: number;
+    width?: number;
+    fillColor?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const scene = this.resolveScene(data.sceneId);
+      const tmap: Record<string, string> = {
+        circle: 'circle',
+        cone: 'cone',
+        ray: 'ray',
+        rect: 'rect',
+        rectangle: 'rect',
+      };
+      const t = tmap[data.t] ?? 'circle';
+      const doc: any = {
+        t,
+        x: data.x,
+        y: data.y,
+        distance: data.distance,
+        direction: data.direction ?? 0,
+        angle: data.angle ?? (t === 'cone' ? 53 : 0),
+        width: data.width ?? 0,
+        fillColor: data.fillColor ?? null,
+      };
+      const created = await scene.createEmbeddedDocuments('MeasuredTemplate', [doc]);
+      this.auditLog('createMeasuredTemplate', { scene: scene.id, t }, 'success');
+      return { success: true, sceneId: scene.id, templateId: created?.[0]?.id ?? null };
+    } catch (error) {
+      this.auditLog(
+        'createMeasuredTemplate',
+        { sceneId: data.sceneId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async createNote(data: {
+    sceneId?: string;
+    x: number;
+    y: number;
+    journalId?: string;
+    journalName?: string;
+    text?: string;
+    icon?: string;
+    iconSize?: number;
+    fontSize?: number;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const scene = this.resolveScene(data.sceneId);
+      let entryId: string | undefined;
+      if (data.journalId || data.journalName) {
+        const journal = this.resolveJournal({
+          journalId: data.journalId,
+          journalName: data.journalName,
+        });
+        entryId = journal.id;
+      }
+      const doc: any = {
+        x: data.x,
+        y: data.y,
+        entryId: entryId ?? null,
+        text: data.text ?? (entryId ? undefined : 'Note'),
+        iconSize: data.iconSize ?? 40,
+        fontSize: data.fontSize ?? 32,
+      };
+      if (data.icon) doc.texture = { src: data.icon };
+      const created = await scene.createEmbeddedDocuments('Note', [doc]);
+      this.auditLog('createNote', { scene: scene.id, entryId }, 'success');
+      return { success: true, sceneId: scene.id, noteId: created?.[0]?.id ?? null };
+    } catch (error) {
+      this.auditLog(
+        'createNote',
+        { sceneId: data.sceneId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async createDrawing(data: {
+    sceneId?: string;
+    type?: string;
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+    text?: string;
+    points?: number[][];
+    fillColor?: string;
+    strokeColor?: string;
+    fillAlpha?: number;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const scene = this.resolveScene(data.sceneId);
+      const shapeMap: Record<string, string> = {
+        rectangle: 'r',
+        rect: 'r',
+        ellipse: 'e',
+        circle: 'e',
+        polygon: 'p',
+        text: 'r',
+      };
+      const shapeType = shapeMap[data.type ?? 'rectangle'] ?? 'r';
+      const doc: any = {
+        x: data.x,
+        y: data.y,
+        shape: {
+          type: shapeType,
+          width: data.width ?? 0,
+          height: data.height ?? 0,
+          points: (data.points ?? []).flat(),
+        },
+        text: data.text ?? '',
+        fillColor: data.fillColor ?? null,
+        strokeColor: data.strokeColor ?? '#ffffff',
+        fillAlpha: data.fillAlpha ?? (data.fillColor ? 0.5 : 0),
+        fillType: data.fillColor ? 1 : 0,
+      };
+      const created = await scene.createEmbeddedDocuments('Drawing', [doc]);
+      this.auditLog('createDrawing', { scene: scene.id }, 'success');
+      return { success: true, sceneId: scene.id, drawingId: created?.[0]?.id ?? null };
+    } catch (error) {
+      this.auditLog(
+        'createDrawing',
+        { sceneId: data.sceneId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async createFolder(data: {
+    name: string;
+    type: string;
+    parentId?: string;
+    color?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const folderData: any = {
+        name: data.name,
+        type: data.type,
+        color: data.color ?? null,
+        folder: data.parentId ?? null,
+      };
+      const folder = await (Folder as any).create(folderData);
+      if (!folder) throw new Error('Failed to create folder');
+      this.auditLog('createFolder', { name: data.name, type: data.type }, 'success');
+      return { success: true, id: folder.id, name: folder.name, type: data.type };
+    } catch (error) {
+      this.auditLog(
+        'createFolder',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async listFolders(data?: { type?: string }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    let folders: any[] = Array.from(g.folders ?? []);
+    if (data?.type) folders = folders.filter((f: any) => f.type === data.type);
+    return folders.map((f: any) => ({
+      id: f.id,
+      name: f.name,
+      type: f.type,
+      parent: f.folder?.id ?? null,
+      depth: f.depth ?? null,
+    }));
+  }
+
+  async moveDocumentToFolder(data: {
+    documentType: string;
+    documentId: string;
+    folderId?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const collectionMap: Record<string, any> = {
+      Actor: g.actors,
+      Item: g.items,
+      JournalEntry: g.journal,
+      Scene: g.scenes,
+      RollTable: g.tables,
+      Playlist: g.playlists,
+      Macro: g.macros,
+      Cards: g.cards,
+    };
+    const coll = collectionMap[data.documentType];
+    if (!coll) throw new Error(`Unsupported documentType "${data.documentType}"`);
+    const doc = coll.get(data.documentId);
+    if (!doc) throw new Error(`${data.documentType} ${data.documentId} not found`);
+    await doc.update({ folder: data.folderId ?? null });
+    this.auditLog(
+      'moveDocumentToFolder',
+      { type: data.documentType, id: data.documentId, folder: data.folderId },
+      'success'
+    );
+    return { success: true, id: doc.id, folder: data.folderId ?? null };
+  }
+
+  // ===========================================================================
+  // Tier 3: macros (execute gated behind a setting) + guarded deletes.
+  // ===========================================================================
+
+  async listMacros(data?: { type?: string }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    let macros: any[] = Array.from(g.macros ?? []);
+    if (data?.type) macros = macros.filter((m: any) => m.type === data.type);
+    return macros.map((m: any) => ({
+      id: m.id,
+      name: m.name,
+      type: m.type,
+      folder: m.folder?.id ?? null,
+    }));
+  }
+
+  async createMacro(data: {
+    name: string;
+    type?: string;
+    command: string;
+    img?: string;
+    folderName?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const type = data.type === 'chat' ? 'chat' : 'script';
+      const macroData: any = { name: data.name, type, command: data.command };
+      if (data.img) macroData.img = data.img;
+      if (data.folderName)
+        macroData.folder = await this.getOrCreateFolder(data.folderName, 'Macro');
+      const macro = await (Macro as any).create(macroData);
+      if (!macro) throw new Error('Failed to create macro');
+      this.auditLog('createMacro', { name: data.name, type }, 'success');
+      return { success: true, id: macro.id, name: macro.name, type };
+    } catch (error) {
+      this.auditLog(
+        'createMacro',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Execute a world macro. SECURITY: the query layer must confirm the `allowMacroExecution`
+   * module setting is enabled BEFORE calling this — it runs arbitrary code.
+   */
+  async executeMacro(data: { macroId?: string; macroName?: string }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    let macro: any = data.macroId ? g.macros?.get(data.macroId) : null;
+    if (!macro && data.macroName) {
+      const lc = data.macroName.toLowerCase();
+      macro = g.macros?.find((m: any) => (m.name ?? '').toLowerCase() === lc);
+    }
+    if (!macro) throw new Error('Macro not found (provide macroId or macroName)');
+    this.auditLog('executeMacro', { id: macro.id, name: macro.name }, 'success');
+    const result = await macro.execute();
+    return {
+      success: true,
+      macroId: macro.id,
+      name: macro.name,
+      result: typeof result === 'object' ? '[object]' : (result ?? null),
+    };
+  }
+
+  /**
+   * Guarded, additive-safe deletion of a single campaign document. Requires confirm === true.
+   * NEVER targets a World, compendium pack, or world settings — only the safelisted types.
+   */
+  async deleteDocument(data: {
+    documentType: string;
+    documentId: string;
+    actorId?: string;
+    confirm?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+    const DELETABLE = ['Actor', 'Item', 'JournalEntry', 'Scene', 'RollTable', 'Playlist', 'Macro'];
+    const type = data.documentType;
+    if (!DELETABLE.includes(type)) {
+      throw new Error(
+        `Refusing to delete document type "${type}". Allowed: ${DELETABLE.join(', ')}. ` +
+          `(World, compendium packs, and world settings are never deletable.)`
+      );
+    }
+    const g: any = game as any;
+
+    // Actor-owned (embedded) item deletion
+    if (type === 'Item' && data.actorId) {
+      const actor = g.actors?.get(data.actorId);
+      if (!actor) throw new Error(`Actor ${data.actorId} not found`);
+      const item = actor.items?.get(data.documentId);
+      if (!item) throw new Error(`Item ${data.documentId} not found on actor ${data.actorId}`);
+      const name = item.name;
+      await item.delete();
+      this.auditLog(
+        'deleteDocument',
+        { type: 'Item', id: data.documentId, actorId: data.actorId, name },
+        'success'
+      );
+      return {
+        success: true,
+        deleted: { type: 'Item', id: data.documentId, name },
+        ownerActorId: data.actorId,
+      };
+    }
+
+    const collectionMap: Record<string, any> = {
+      Actor: g.actors,
+      Item: g.items,
+      JournalEntry: g.journal,
+      Scene: g.scenes,
+      RollTable: g.tables,
+      Playlist: g.playlists,
+      Macro: g.macros,
+    };
+    const coll = collectionMap[type];
+    const doc = coll?.get(data.documentId);
+    if (!doc) throw new Error(`${type} ${data.documentId} not found`);
+    const name = doc.name;
+    await doc.delete();
+    this.auditLog('deleteDocument', { type, id: data.documentId, name }, 'success');
+    return { success: true, deleted: { type, id: data.documentId, name } };
+  }
+
+  // ===========================================================================
+  // Tier 4: compendium authoring. World-owned packs only; never locked
+  // system/module packs; never the World container.
+  // ===========================================================================
+
+  private getCompendiumClass(): any {
+    const g: any = globalThis as any;
+    return (
+      g.CompendiumCollection ?? g.foundry?.documents?.collections?.CompendiumCollection ?? null
+    );
+  }
+
+  async createCompendium(data: {
+    label: string;
+    type: string;
+    name?: string;
+    confirm?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const CC = this.getCompendiumClass();
+      if (!CC?.createCompendium)
+        throw new Error(
+          'CompendiumCollection.createCompendium is unavailable on this core version'
+        );
+      const g: any = game as any;
+      const slug = (data.name || data.label)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      if (!slug) throw new Error('Could not derive a pack name from the label');
+      const collId = `world.${slug}`;
+      const existing = g.packs?.get(collId);
+      if (existing && data.confirm !== true) {
+        throw new Error(
+          `A world compendium "${collId}" already exists. Pass confirm: true to proceed, or choose another name.`
+        );
+      }
+      const metadata: any = {
+        type: data.type,
+        label: data.label,
+        name: slug,
+        package: 'world',
+        packageType: 'world',
+      };
+      const pack = await CC.createCompendium(metadata);
+      this.auditLog('createCompendium', { label: data.label, type: data.type }, 'success');
+      return {
+        success: true,
+        packId: pack?.collection ?? collId,
+        label: data.label,
+        type: data.type,
+      };
+    } catch (error) {
+      this.auditLog(
+        'createCompendium',
+        { label: data.label },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async importToCompendium(data: {
+    packId: string;
+    documentType: string;
+    documentIds: string[];
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const g: any = game as any;
+      const pack = g.packs?.get(data.packId);
+      if (!pack) throw new Error(`Compendium pack "${data.packId}" not found`);
+      if (pack.locked)
+        throw new Error(`Compendium pack "${data.packId}" is locked — unlock it first`);
+      const pkgType = pack.metadata?.packageType ?? pack.metadata?.package;
+      if (pkgType && pkgType !== 'world') {
+        throw new Error(`Only world-owned packs can be written to (pack is "${pkgType}")`);
+      }
+
+      const collectionMap: Record<string, any> = {
+        Actor: g.actors,
+        Item: g.items,
+        JournalEntry: g.journal,
+        Scene: g.scenes,
+        RollTable: g.tables,
+        Playlist: g.playlists,
+        Macro: g.macros,
+        Cards: g.cards,
+      };
+      const coll = collectionMap[data.documentType];
+      if (!coll) throw new Error(`Unsupported documentType "${data.documentType}"`);
+
+      const imported: string[] = [];
+      const failed: string[] = [];
+      for (const id of data.documentIds ?? []) {
+        const doc = coll.get(id);
+        if (!doc) {
+          failed.push(id);
+          continue;
+        }
+        try {
+          await pack.importDocument(doc);
+          imported.push(id);
+        } catch {
+          failed.push(id);
+        }
+      }
+      this.auditLog(
+        'importToCompendium',
+        { packId: data.packId, imported: imported.length },
+        'success'
+      );
+      return {
+        success: imported.length > 0,
+        packId: data.packId,
+        imported: imported.length,
+        failed,
+      };
+    } catch (error) {
+      this.auditLog(
+        'importToCompendium',
+        { packId: data.packId },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  async authorWorldItem(data: {
+    name: string;
+    type: string;
+    system?: any;
+    img?: string;
+    folderName?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    try {
+      const itemData: any = { name: data.name, type: data.type };
+      if (data.system) itemData.system = data.system;
+      if (data.img) itemData.img = data.img;
+      if (data.folderName) itemData.folder = await this.getOrCreateFolder(data.folderName, 'Item');
+      const item = await (Item as any).create(itemData);
+      if (!item) throw new Error('Failed to create item');
+      this.auditLog('authorWorldItem', { name: data.name, type: data.type }, 'success');
+      return { success: true, id: item.id, name: item.name, type: item.type };
+    } catch (error) {
+      this.auditLog(
+        'authorWorldItem',
+        { name: data.name },
+        'failure',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      throw error;
+    }
+  }
+
+  // ===========================================================================
+  // Add-on batch — guarded scene/journal/compendium deletion + character actions.
+  // Deletions require confirm: true. Character actions are dnd5e/sw5e-shaped.
+  // ===========================================================================
+
+  async deleteSceneEmbedded(data: {
+    sceneId?: string;
+    embeddedType: string;
+    ids?: string[];
+    all?: boolean;
+    confirm?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+    const ALLOWED = [
+      'Wall',
+      'AmbientLight',
+      'Tile',
+      'Note',
+      'Drawing',
+      'MeasuredTemplate',
+      'AmbientSound',
+    ];
+    if (!ALLOWED.includes(data.embeddedType)) {
+      throw new Error(
+        `embeddedType must be one of: ${ALLOWED.join(', ')} (tokens use delete-tokens)`
+      );
+    }
+    const scene = this.resolveScene(data.sceneId);
+    const coll: any = scene.getEmbeddedCollection(data.embeddedType);
+    let ids: string[] = Array.isArray(data.ids) ? data.ids.filter(Boolean) : [];
+    if (data.all || !ids.length) ids = Array.from(coll ?? []).map((d: any) => d.id);
+    if (!ids.length)
+      return { success: true, sceneId: scene.id, type: data.embeddedType, deleted: 0 };
+    await scene.deleteEmbeddedDocuments(data.embeddedType, ids);
+    this.auditLog(
+      'deleteSceneEmbedded',
+      { scene: scene.id, type: data.embeddedType, count: ids.length },
+      'success'
+    );
+    return { success: true, sceneId: scene.id, type: data.embeddedType, deleted: ids.length };
+  }
+
+  async deleteJournalPage(data: {
+    journalId?: string;
+    journalName?: string;
+    pageId?: string;
+    pageName?: string;
+    confirm?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+    const journal = this.resolveJournal({
+      journalId: data.journalId,
+      journalName: data.journalName,
+    });
+    let page: any = data.pageId ? journal.pages.get(data.pageId) : null;
+    if (!page && data.pageName) {
+      const lc = data.pageName.toLowerCase();
+      page = journal.pages.find((p: any) => (p.name ?? '').toLowerCase() === lc);
+    }
+    if (!page) throw new Error('Page not found (provide pageId or pageName)');
+    const info = { id: page.id, name: page.name };
+    await page.delete();
+    this.auditLog('deleteJournalPage', { journal: journal.id, page: info.id }, 'success');
+    return { success: true, journalId: journal.id, deletedPage: info };
+  }
+
+  async deleteCompendium(data: { packId: string; confirm?: boolean }): Promise<any> {
+    this.validateFoundryState();
+    if (data.confirm !== true) throw new Error('Deletion requires confirm: true');
+    const g: any = game as any;
+    const pack: any = g.packs?.get(data.packId);
+    if (!pack) throw new Error(`Compendium pack "${data.packId}" not found`);
+    const pkgType = pack.metadata?.packageType ?? pack.metadata?.package;
+    if (pkgType && pkgType !== 'world') {
+      throw new Error(`Only world-owned packs can be deleted (pack is "${pkgType}")`);
+    }
+    const label = pack.metadata?.label ?? data.packId;
+    if (typeof pack.deleteCompendium !== 'function') {
+      throw new Error('deleteCompendium is unavailable on this core version');
+    }
+    await pack.deleteCompendium();
+    this.auditLog('deleteCompendium', { packId: data.packId, label }, 'success');
+    return { success: true, deletedPackId: data.packId, label };
+  }
+
+  /** Best-effort actor roll across dnd5e signature variants; fast-forwards to avoid a blocking dialog. */
+  private async tryActorRoll(actor: any, methodNames: string[], key: string | null): Promise<any> {
+    const configKeyMap: Record<string, string> = {
+      rollSkill: 'skill',
+      rollToolCheck: 'tool',
+      rollAbilityCheck: 'ability',
+      rollAbilityTest: 'ability',
+      rollSavingThrow: 'ability',
+      rollAbilitySave: 'ability',
+    };
+    for (const name of methodNames) {
+      if (typeof actor[name] !== 'function') continue;
+      const configKey = configKeyMap[name];
+      const config: any = key != null && configKey ? { [configKey]: key } : {};
+      config.fastForward = true;
+      const attempts = [
+        () => actor[name](config, { configure: false }),
+        () => actor[name](config),
+        () =>
+          key != null
+            ? actor[name](key, { fastForward: true, chatMessage: true })
+            : actor[name]({ fastForward: true }),
+      ];
+      for (const attempt of attempts) {
+        try {
+          return await attempt();
+        } catch {
+          /* try next form */
+        }
+      }
+    }
+    throw new Error(`No usable roll method (tried ${methodNames.join(', ')})`);
+  }
+
+  async rollActorCheck(data: {
+    actorId?: string;
+    tokenId?: string;
+    checkType: string;
+    key?: string;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const actor = this.resolveActorFromData(data);
+    const key = data.key ?? null;
+    let roll: any;
+    switch (data.checkType) {
+      case 'skill':
+        roll = await this.tryActorRoll(actor, ['rollSkill'], key);
+        break;
+      case 'tool':
+        roll = await this.tryActorRoll(actor, ['rollToolCheck'], key);
+        break;
+      case 'ability':
+      case 'check':
+        roll = await this.tryActorRoll(actor, ['rollAbilityCheck', 'rollAbilityTest'], key);
+        break;
+      case 'save':
+        roll = await this.tryActorRoll(actor, ['rollSavingThrow', 'rollAbilitySave'], key);
+        break;
+      case 'death':
+        roll = await this.tryActorRoll(actor, ['rollDeathSave'], null);
+        break;
+      case 'initiative':
+        roll = await this.tryActorRoll(actor, ['rollInitiative'], null);
+        break;
+      default:
+        throw new Error(
+          `Unknown checkType "${data.checkType}" (ability|save|skill|tool|death|initiative)`
+        );
+    }
+    const total = Array.isArray(roll)
+      ? roll[0]?.total
+      : (roll?.total ?? roll?.rolls?.[0]?.total ?? null);
+    this.auditLog('rollActorCheck', { actor: actor.id, checkType: data.checkType, key }, 'success');
+    return {
+      success: true,
+      actorId: actor.id,
+      checkType: data.checkType,
+      key,
+      total: total ?? null,
+    };
+  }
+
+  async transferItem(data: {
+    fromActorId: string;
+    itemId: string;
+    toActorId: string;
+    quantity?: number;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const from: any = g.actors?.get(data.fromActorId);
+    if (!from) throw new Error(`Source actor ${data.fromActorId} not found`);
+    const to: any = g.actors?.get(data.toActorId);
+    if (!to) throw new Error(`Target actor ${data.toActorId} not found`);
+    const item: any = from.items?.get(data.itemId);
+    if (!item) throw new Error(`Item ${data.itemId} not found on source actor`);
+
+    const obj: any = item.toObject();
+    delete obj._id;
+    const srcQty = Number(obj.system?.quantity ?? 1);
+    const moveQty =
+      data.quantity != null && Number.isFinite(data.quantity)
+        ? Math.max(1, Math.floor(data.quantity))
+        : srcQty;
+
+    if (typeof obj.system?.quantity === 'number' && moveQty < srcQty) {
+      obj.system.quantity = moveQty;
+      await from.updateEmbeddedDocuments('Item', [
+        { _id: item.id, 'system.quantity': srcQty - moveQty },
+      ]);
+    } else {
+      await item.delete();
+    }
+    const created: any[] = await to.createEmbeddedDocuments('Item', [obj]);
+    this.auditLog(
+      'transferItem',
+      { from: from.id, to: to.id, item: data.itemId, qty: moveQty },
+      'success'
+    );
+    return {
+      success: true,
+      from: from.id,
+      to: to.id,
+      newItemId: created?.[0]?.id ?? null,
+      quantity: moveQty,
+      itemName: obj.name,
+    };
+  }
+
+  async modifyCurrency(data: {
+    actorId?: string;
+    tokenId?: string;
+    currency: string;
+    amount: number;
+    set?: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const actor = this.resolveActorFromData(data);
+    const key = data.currency;
+    const cur = actor.system?.currency ?? {};
+    const current = Number(cur[key] ?? 0);
+    const next = Math.max(0, data.set ? Number(data.amount) : current + Number(data.amount));
+    await actor.update({ [`system.currency.${key}`]: next });
+    this.auditLog(
+      'modifyCurrency',
+      { actor: actor.id, currency: key, from: current, to: next },
+      'success'
+    );
+    return { success: true, actorId: actor.id, currency: key, previous: current, now: next };
+  }
+
+  async awardXp(data: { actorIds: string[]; amount: number; set?: boolean }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const results: any[] = [];
+    for (const id of data.actorIds ?? []) {
+      const actor: any = g.actors?.get(id);
+      if (!actor) {
+        results.push({ id, error: 'not found' });
+        continue;
+      }
+      const current = Number(actor.system?.details?.xp?.value ?? 0);
+      const next = Math.max(0, data.set ? Number(data.amount) : current + Number(data.amount));
+      await actor.update({ 'system.details.xp.value': next });
+      results.push({ id, name: actor.name, previous: current, now: next });
+    }
+    this.auditLog('awardXp', { count: results.length, amount: data.amount }, 'success');
+    return { success: true, results };
+  }
+
+  async applyRest(data: { actorId?: string; tokenId?: string; type: string }): Promise<any> {
+    this.validateFoundryState();
+    const actor = this.resolveActorFromData(data);
+    const opts = { dialog: false, chat: true, newDay: data.type === 'long' };
+    if (data.type === 'long') {
+      if (typeof actor.longRest !== 'function')
+        throw new Error('longRest is unavailable for this actor/system');
+      await actor.longRest(opts);
+    } else {
+      if (typeof actor.shortRest !== 'function')
+        throw new Error('shortRest is unavailable for this actor/system');
+      await actor.shortRest(opts);
+    }
+    this.auditLog('applyRest', { actor: actor.id, type: data.type }, 'success');
+    const hp = actor.system?.attributes?.hp;
+    return {
+      success: true,
+      actorId: actor.id,
+      type: data.type,
+      hp: hp ? { value: hp.value, max: hp.max } : null,
+    };
+  }
+
+  async duplicateActor(data: { actorId: string; newName?: string; count?: number }): Promise<any> {
+    this.validateFoundryState();
+    const g: any = game as any;
+    const src: any = g.actors?.get(data.actorId);
+    if (!src) throw new Error(`Actor ${data.actorId} not found`);
+    const count = Math.max(1, Math.min(20, Number(data.count ?? 1)));
+    const created: any[] = [];
+    for (let i = 0; i < count; i++) {
+      const obj: any = src.toObject();
+      delete obj._id;
+      const base = data.newName || `${src.name} (Copy)`;
+      obj.name = count > 1 ? `${base} ${i + 1}` : base;
+      if (src.folder?.id) obj.folder = src.folder.id;
+      const a: any = await (Actor as any).create(obj);
+      if (a) created.push({ id: a.id, name: a.name });
+    }
+    this.auditLog('duplicateActor', { src: src.id, count: created.length }, 'success');
+    return { success: true, sourceId: src.id, created };
+  }
 }
 
 // =============================================================================
@@ -8666,44 +11075,67 @@ function slugify(name: string, fallback = 'feature'): string {
 // =============================================================================
 
 const NPC_DAMAGE_CANONICAL = new Set([
-  'acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning',
-  'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
+  'acid',
+  'bludgeoning',
+  'cold',
+  'fire',
+  'force',
+  'lightning',
+  'necrotic',
+  'piercing',
+  'poison',
+  'psychic',
+  'radiant',
+  'slashing',
+  'thunder',
 ]);
 
 const NPC_CONDITION_CANONICAL = new Set([
-  'blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled',
-  'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned',
-  'prone', 'restrained', 'stunned', 'unconscious',
+  'blinded',
+  'charmed',
+  'deafened',
+  'exhaustion',
+  'frightened',
+  'grappled',
+  'incapacitated',
+  'invisible',
+  'paralyzed',
+  'petrified',
+  'poisoned',
+  'prone',
+  'restrained',
+  'stunned',
+  'unconscious',
 ]);
 
 const NPC_SIZE_MAP: Record<string, string> = {
-  tiny:       'tiny',
-  small:      'sm',
-  medium:     'med',
-  large:      'lg',
-  huge:       'huge',
+  tiny: 'tiny',
+  small: 'sm',
+  medium: 'med',
+  large: 'lg',
+  huge: 'huge',
   gargantuan: 'grg',
 };
 
 const NPC_SKILL_MAP: Record<string, string> = {
-  'Acrobatics':      'acr',
+  Acrobatics: 'acr',
   'Animal Handling': 'ani',
-  'Arcana':          'arc',
-  'Athletics':       'ath',
-  'Deception':       'dec',
-  'History':         'his',
-  'Insight':         'ins',
-  'Intimidation':    'itm',
-  'Investigation':   'inv',
-  'Medicine':        'med',
-  'Nature':          'nat',
-  'Perception':      'prc',
-  'Performance':     'prf',
-  'Persuasion':      'per',
-  'Religion':        'rel',
+  Arcana: 'arc',
+  Athletics: 'ath',
+  Deception: 'dec',
+  History: 'his',
+  Insight: 'ins',
+  Intimidation: 'itm',
+  Investigation: 'inv',
+  Medicine: 'med',
+  Nature: 'nat',
+  Perception: 'prc',
+  Performance: 'prf',
+  Persuasion: 'per',
+  Religion: 'rel',
   'Sleight of Hand': 'slt',
-  'Stealth':         'ste',
-  'Survival':        'sur',
+  Stealth: 'ste',
+  Survival: 'sur',
 };
 
 function npcNormalizeCR(input: string | number): number {
@@ -8716,15 +11148,15 @@ function npcNormalizeCR(input: string | number): number {
 }
 
 function npcFormatCR(value: number): string {
-  if (value === 0)     return '0';
+  if (value === 0) return '0';
   if (value === 0.125) return '1/8';
-  if (value === 0.25)  return '1/4';
-  if (value === 0.5)   return '1/2';
+  if (value === 0.25) return '1/4';
+  if (value === 0.5) return '1/2';
   return String(Math.round(value));
 }
 
 function npcBuildSkillsBlock(
-  skills: Array<{ skill: string; proficiency: string }>,
+  skills: Array<{ skill: string; proficiency: string }>
 ): Record<string, { value: number }> {
   const result: Record<string, { value: number }> = {};
   for (const { skill, proficiency } of skills) {
@@ -8741,13 +11173,37 @@ function npcBuildSkillsBlock(
 // =============================================================================
 
 const ATTACK_DAMAGE_CANONICAL = new Set([
-  'acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning',
-  'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
+  'acid',
+  'bludgeoning',
+  'cold',
+  'fire',
+  'force',
+  'lightning',
+  'necrotic',
+  'piercing',
+  'poison',
+  'psychic',
+  'radiant',
+  'slashing',
+  'thunder',
 ]);
 
 const ATTACK_PROPERTY_CANONICAL = new Set([
-  'ada', 'amm', 'fin', 'fir', 'foc', 'hvy', 'lgt', 'lod', 'mgc',
-  'rch', 'ret', 'spc', 'thr', 'two', 'ver',
+  'ada',
+  'amm',
+  'fin',
+  'fir',
+  'foc',
+  'hvy',
+  'lgt',
+  'lod',
+  'mgc',
+  'rch',
+  'ret',
+  'spc',
+  'thr',
+  'two',
+  'ver',
 ]);
 
 // =============================================================================
@@ -8755,8 +11211,19 @@ const ATTACK_PROPERTY_CANONICAL = new Set([
 // =============================================================================
 
 const AURA_DAMAGE_CANONICAL = new Set([
-  'acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning',
-  'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
+  'acid',
+  'bludgeoning',
+  'cold',
+  'fire',
+  'force',
+  'lightning',
+  'necrotic',
+  'piercing',
+  'poison',
+  'psychic',
+  'radiant',
+  'slashing',
+  'thunder',
 ]);
 
 // =============================================================================
@@ -8764,8 +11231,19 @@ const AURA_DAMAGE_CANONICAL = new Set([
 // =============================================================================
 
 const ATTACK_WITH_SAVE_DAMAGE_CANONICAL = new Set([
-  'acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning',
-  'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
+  'acid',
+  'bludgeoning',
+  'cold',
+  'fire',
+  'force',
+  'lightning',
+  'necrotic',
+  'piercing',
+  'poison',
+  'psychic',
+  'radiant',
+  'slashing',
+  'thunder',
 ]);
 
 // =============================================================================

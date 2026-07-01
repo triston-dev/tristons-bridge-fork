@@ -267,6 +267,15 @@ export class ModuleSettings {
       },
     });
 
+    game.settings.register(this.moduleId, 'allowMacroExecution', {
+      name: 'Allow Macro Execution',
+      hint: 'Let the AI run existing world macros via the execute-macro tool. This executes arbitrary code — leave OFF unless you trust the connected AI. Listing and creating macros is unaffected by this setting.',
+      scope: 'world',
+      config: true,
+      type: Boolean,
+      default: false,
+    });
+
     // Removed 'enableWriteAuditLog' setting as it provides no rollback functionality
     // and only creates log entries without user-actionable features
 
@@ -459,6 +468,7 @@ export class ModuleSettings {
       'allowWriteOperations',
       // Safety Controls
       'maxActorsPerRequest',
+      'allowMacroExecution',
       // Enhanced Creature Index
       'enableEnhancedCreatureIndex',
       'autoRebuildIndex',
@@ -575,6 +585,7 @@ export class ModuleSettings {
       'allowWriteOperations',
       // Safety Controls
       'maxActorsPerRequest',
+      'allowMacroExecution',
       // Enhanced Creature Index
       'enableEnhancedCreatureIndex',
       'autoRebuildIndex',

@@ -1,6 +1,27 @@
+<!-- FORK NOTICE -->
+
+> ## 🛠️ Triston's Bridge Fork
+>
+> This is a **fork** of [adambdooley/foundry-vtt-mcp](https://github.com/adambdooley/foundry-vtt-mcp)
+> (MIT) that adds an **expanded Game-Master toolset** — 40+ additional GM tools on top of upstream
+> v0.8.2: chat & player messaging, active effects, generic journals, playlists/audio, token
+> placement, full scene dressing (walls / lights / tiles / templates / notes / drawings), folders,
+> macros, compendium authoring, confirmation-guarded deletes, and dnd5e/sw5e character actions
+> (rolls, rests, currency, XP, item transfer, actor duplication). Every mutating tool is GM-gated;
+> the bridge never touches the World container and world config is read-only.
+>
+> - **Tool reference (feed it to your AI workspace):** [`AI-TOOLSET.md`](AI-TOOLSET.md)
+> - **Attribution / what changed:** [`NOTICE.md`](NOTICE.md)
+> - **Original project & credit:** [adambdooley/foundry-vtt-mcp](https://github.com/adambdooley/foundry-vtt-mcp)
+>   by Adam Dooley — MIT, retained in [`LICENSE`](LICENSE). Not affiliated with or endorsed by the original author.
+>
+> _The rest of this README is upstream's and documents the base features and installer._
+
+---
+
 # Foundry VTT MCP Bridge
 
-Connect Foundry VTT to Claude Desktop for AI-powered campaign management through the Model Context Protocol (MCP). It currently supports Dungeons and Dragons Fifth Edition, Pathfinder Second Edition, Das Schwarze Augen Fifth Edition, Cosmere RPG System, & Warhammer Fantasy Roleplay 4th Edition. The majority of MCP tools are system agnostic or have features that are aware of the system it is working with, excluding some DSA 5 specific tools. 
+Connect Foundry VTT to Claude Desktop for AI-powered campaign management through the Model Context Protocol (MCP). It currently supports Dungeons and Dragons Fifth Edition, Pathfinder Second Edition, Das Schwarze Augen Fifth Edition, Cosmere RPG System, & Warhammer Fantasy Roleplay 4th Edition. The majority of MCP tools are system agnostic or have features that are aware of the system it is working with, excluding some DSA 5 specific tools.
 
 ## Overview
 

@@ -50,7 +50,10 @@
     "node": ">=18.0.0",
     "npm": ">=9.0.0"
   },
-  "author": "Adam Dooley",
+  "author": "triston-dev (https://github.com/triston-dev)",
+  "contributors": [
+    "Adam Dooley (https://github.com/adambdooley)"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
