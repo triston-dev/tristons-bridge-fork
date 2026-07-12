@@ -51,6 +51,7 @@ import { MacroTools } from './tools/macros.js';
 import { DeletionTools } from './tools/deletion.js';
 import { CompendiumAuthoringTools } from './tools/compendium-authoring.js';
 import { CharacterActionsTools } from './tools/character-actions.js';
+import { PlutoniumTools } from './tools/plutonium.js';
 
 import { DSA5CharacterCreator } from './systems/dsa5/character-creator.js';
 
@@ -1240,6 +1241,7 @@ async function startBackend(): Promise<void> {
   const deletionTools = new DeletionTools({ foundryClient, logger });
   const compendiumAuthoringTools = new CompendiumAuthoringTools({ foundryClient, logger });
   const characterActionsTools = new CharacterActionsTools({ foundryClient, logger });
+  const plutoniumTools = new PlutoniumTools({ foundryClient, logger });
 
   // Initialize mapgen-style backend components for map generation
   let mapGenerationJobQueue: any = null;
@@ -1479,6 +1481,7 @@ async function startBackend(): Promise<void> {
     ...deletionTools.getToolDefinitions(),
     ...compendiumAuthoringTools.getToolDefinitions(),
     ...characterActionsTools.getToolDefinitions(),
+    ...plutoniumTools.getToolDefinitions(),
 
     ...mapGenerationTools.getToolDefinitions(),
   ];
@@ -1843,6 +1846,17 @@ async function startBackend(): Promise<void> {
                   break;
                 case 'duplicate-actor':
                   result = await characterActionsTools.handleDuplicateActor(args);
+                  break;
+
+                // Plutonium importer (via optional plutonium-bridge addon)
+                case 'plutonium-status':
+                  result = await plutoniumTools.handlePlutoniumStatus(args);
+                  break;
+                case 'plutonium-search':
+                  result = await plutoniumTools.handlePlutoniumSearch(args);
+                  break;
+                case 'plutonium-import':
+                  result = await plutoniumTools.handlePlutoniumImport(args);
                   break;
 
                 // DSA5 character creation tools

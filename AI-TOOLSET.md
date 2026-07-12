@@ -106,6 +106,18 @@ campaign is Star Wars themed. Tools are **GM-gated** (they only work for the GM)
 - **`execute-macro`** — run a world macro (`macroId`/`macroName`). **Gated behind an off-by-default
   setting** (arbitrary code execution).
 
+### 📥 Plutonium importer (requires the optional `plutonium-bridge` addon + Plutonium)
+
+- **`plutonium-status`** — check the integration is available (addon, Plutonium, and Plutonium
+  Addon: Automation for Midi-QOL/DAE-ready imports).
+- **`plutonium-search`** — search 5etools data by name in a `category` (`creature`, `spell`, `item`,
+  `feat`, `race`, `background`, `class`, `subclass`, `table`); returns name/source + key info
+  (CR, spell level, rarity). Use it to pin down the exact name+source first.
+- **`plutonium-import`** — import an entry by exact `name` (+ `source` when ambiguous) through
+  Plutonium's official importer. Creatures become world Actors; spells/items/feats can go onto an
+  actor via `actorId` or into a world pack via `packId`. Ambiguous names return candidates instead
+  of importing.
+
 ### 🗑️ Guarded deletion (all require `confirm: true`)
 
 - **`delete-document`** — permanently delete a campaign document. `documentType`

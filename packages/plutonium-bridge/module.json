@@ -1,0 +1,34 @@
+{
+  "id": "plutonium-bridge",
+  "title": "Plutonium Bridge (Triston's Bridge Fork Addon)",
+  "description": "Addon for Triston's Bridge Fork: lets the connected AI drive Plutonium's official importer API — search 5etools data and import creatures, spells, items, feats, races, backgrounds, classes, and tables by name. Requires the Foundry MCP Bridge (Triston's Bridge Fork) and Plutonium. Pairs with Plutonium Addon: Automation for Midi-QOL/DAE-ready imports.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "13",
+    "maximum": "14"
+  },
+  "authors": [
+    {
+      "name": "triston-dev",
+      "url": "https://github.com/triston-dev"
+    }
+  ],
+  "url": "https://github.com/triston-dev/tristons-bridge-fork",
+  "relationships": {
+    "requires": [
+      {
+        "id": "foundry-mcp-bridge",
+        "type": "module"
+      },
+      {
+        "id": "plutonium",
+        "type": "module"
+      }
+    ]
+  },
+  "esmodules": ["scripts/main.js"],
+  "protected": false,
+  "coreTranslation": false,
+  "library": false
+}
