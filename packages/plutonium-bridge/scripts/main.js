@@ -330,8 +330,31 @@ async function handleHomebrewBegin(data) {
     mode = 'replace',
     sources = [],
     names = [],
+    ensurePack = true,
+    loadAsBrew = false,
+    brewName = 'homebrew.json',
+    brewJson = null,
   } = data;
   if (!packId || !packType) throw new Error('packId and packType are required');
+
+  // Register the whole file as a Plutonium brew so DataLoader can resolve cross-references
+  // (required for class/subclass imports). pAddBrewsFromFiles accepts plain {name, json}.
+  let brewLoaded = false;
+  if (loadAsBrew && brewJson && globalThis.BrewUtil2?.pAddBrewsFromFiles) {
+    await globalThis.BrewUtil2.pAddBrewsFromFiles([{ name: brewName, json: brewJson }]);
+    brewLoaded = true;
+  }
+
+  if (!ensurePack) {
+    return {
+      success: true,
+      packId,
+      deleted: 0,
+      existingNames: [],
+      sourcesRegistered: 0,
+      brewLoaded,
+    };
+  }
 
   const pack = await ensureHomebrewPack({ packId, createPack, packType, label });
 
@@ -379,7 +402,14 @@ async function handleHomebrewBegin(data) {
     for (const e of matches) existingNames.push(e.name);
   }
 
-  return { success: true, packId: pack.collection, deleted, existingNames, sourcesRegistered };
+  return {
+    success: true,
+    packId: pack.collection,
+    deleted,
+    existingNames,
+    sourcesRegistered,
+    brewLoaded,
+  };
 }
 
 /**
@@ -406,9 +436,16 @@ async function handleHomebrewImport(data) {
 
   const ImportOpts = api.importer.ImportOpts;
   const out = { success: true, prop, created: 0, errors: [], sampleNames: [] };
-  for (const ent of entries) {
+  for (let ent of entries) {
     try {
       ent.__prop = prop;
+      // Raw subclasses route into ImporterClass's stub-class dead end. Emptying
+      // subclassFeatures triggers its dereferenced-entry branch, which re-fetches the raw
+      // subclass + parent class from the DataLoader cache (populated via loadAsBrew in the
+      // begin phase) and runs the real subclass import — features ride along.
+      if (prop === 'subclass') {
+        ent = { ...ent, __prop: prop, subclassFeatures: [] };
+      }
       const io = new ImportOpts();
       if (dryRun) io.isDataOnly = true;
       else io.pack = pack;

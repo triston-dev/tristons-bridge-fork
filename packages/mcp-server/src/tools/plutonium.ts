@@ -286,9 +286,16 @@ export class PlutoniumTools {
 
       // 2. Determine props to import, in dependency order
       const present = HOMEBREW_PROP_ORDER.filter(p => Array.isArray(data[p]) && data[p].length > 0);
-      const requestedProps = params.props?.length
+      let requestedProps = params.props?.length
         ? HOMEBREW_PROP_ORDER.filter(p => params.props!.includes(p) && present.includes(p))
         : present;
+      // Features import as part of their parent class/subclass (standalone is a silent no-op)
+      if (!params.props?.length) {
+        if (requestedProps.includes('subclass'))
+          requestedProps = requestedProps.filter(p => p !== 'subclassFeature');
+        if (requestedProps.includes('class'))
+          requestedProps = requestedProps.filter(p => p !== 'classFeature');
+      }
       if (!requestedProps.length) {
         const available = Object.keys(data).filter(k => Array.isArray(data[k]) && data[k].length);
         return {
@@ -322,10 +329,18 @@ export class PlutoniumTools {
         for (const e of entries) if (e?.name) allNames.push(String(e.name));
       }
 
-      // 3. Begin phase: pack setup, source registration, dedupe
+      // 3. Begin phase: pack setup, source registration, dedupe. Class/subclass imports need
+      // the whole file registered as a Plutonium brew so cross-references resolve — that also
+      // applies to dry runs.
+      const needsBrew = requestedProps.some(p =>
+        ['class', 'subclass', 'classFeature', 'subclassFeature'].includes(p)
+      );
       let deleted = 0;
       let skipNames = new Set<string>();
-      if (!dryRun) {
+      if (!dryRun || needsBrew) {
+        const brewName = params.filePath
+          ? params.filePath.replace(/^.*[\\/]/, '')
+          : 'homebrew.json';
         const begin = await this.foundryClient.query(`${ADDON_PREFIX}.homebrewBegin`, {
           packId: params.packId,
           createPack: params.createPack ?? true,
@@ -333,6 +348,10 @@ export class PlutoniumTools {
           mode,
           sources: params.registerSource === false ? [] : sources,
           names: allNames,
+          ensurePack: !dryRun,
+          loadAsBrew: needsBrew,
+          brewName,
+          brewJson: needsBrew ? data : null,
         });
         if (begin?.success === false) return begin;
         deleted = begin?.deleted ?? 0;
