@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import * as fs from 'fs/promises';
 import { FoundryClient } from '../foundry-client.js';
 import { Logger } from '../logger.js';
 import { ErrorHandler } from '../utils/error-handler.js';
@@ -29,6 +30,32 @@ const CATEGORY_ENUM = [
   'subclass',
   'table',
 ] as const;
+
+/** Homebrew props we know how to route, in dependency order (features before parents). */
+const HOMEBREW_PROP_ORDER = [
+  'itemProperty',
+  'itemType',
+  'itemEntry',
+  'classFeature',
+  'subclassFeature',
+  'subrace',
+  'spell',
+  'item',
+  'feat',
+  'race',
+  'background',
+  'class',
+  'subclass',
+  'monster',
+  'table',
+  'tableGroup',
+];
+
+function homebrewPackType(prop: string): string {
+  if (prop === 'monster') return 'Actor';
+  if (prop === 'table' || prop === 'tableGroup') return 'RollTable';
+  return 'Item';
+}
 
 export class PlutoniumTools {
   private foundryClient: FoundryClient;
@@ -106,6 +133,65 @@ export class PlutoniumTools {
           required: ['category', 'name'],
         },
       },
+      {
+        name: 'plutonium-import-homebrew',
+        description:
+          "Bulk-import a 5etools-format homebrew JSON file into a WORLD COMPENDIUM via Plutonium's converter — no sidebar clutter, idempotent re-runs. Reads the file from the MCP server's local disk (filePath) or accepts inline content. Handles pack creation, homebrew source registration, dedupe (mode: replace re-imports cleanly; skip-existing skips matches; append never dedupes), chunked processing for large bestiaries, and a no-write dryRun. Re-running with mode 'replace' (the default) is safe; 'append' will stack duplicates.",
+        inputSchema: {
+          type: 'object',
+          properties: {
+            filePath: {
+              type: 'string',
+              description:
+                'Absolute path to a 5etools homebrew JSON on the machine running the MCP server. Mutually exclusive with content.',
+            },
+            content: {
+              type: 'string',
+              description: 'Inline homebrew JSON string (fallback when filePath is unavailable).',
+            },
+            packId: {
+              type: 'string',
+              description:
+                'Target world pack id, e.g. "world.gh-spells". Note: monsters need an Actor pack, tables a RollTable pack — mixed-type files must be imported per-prop into separate packs.',
+            },
+            createPack: {
+              type: 'boolean',
+              description: 'Create the pack if missing (default true).',
+            },
+            props: {
+              type: 'array',
+              items: { type: 'string' },
+              description:
+                'Which top-level arrays to import (e.g. ["spell"], ["monster"], ["subclassFeature","subclass"]). Default: every supported array present in the file.',
+            },
+            mode: {
+              type: 'string',
+              enum: ['replace', 'skip-existing', 'append'],
+              description:
+                'Idempotency mode (default replace). replace deletes same-source/same-name docs in the pack first; skip-existing skips them; append imports unconditionally.',
+            },
+            registerSource: {
+              type: 'boolean',
+              description: "Register the file's _meta.sources for labels/filtering (default true).",
+            },
+            dryRun: {
+              type: 'boolean',
+              description:
+                'Convert without creating anything; returns counts + samples (default false).',
+            },
+            limit: { type: 'number', description: 'Only process the first N entries per prop.' },
+            offset: {
+              type: 'number',
+              description: 'Skip the first N entries per prop (chunking).',
+            },
+            chunkSize: {
+              type: 'number',
+              description: 'Entries per query to Foundry (5-100, default 25).',
+            },
+          },
+          required: ['packId'],
+        },
+      },
     ];
   }
 
@@ -163,6 +249,149 @@ export class PlutoniumTools {
       };
     } catch (error) {
       this.errorHandler.handleToolError(error, 'plutonium-import', 'plutonium import');
+    }
+  }
+
+  async handlePlutoniumImportHomebrew(args: any): Promise<any> {
+    const params = z
+      .object({
+        filePath: z.string().optional(),
+        content: z.string().optional(),
+        packId: z.string(),
+        createPack: z.boolean().optional(),
+        props: z.array(z.string()).optional(),
+        mode: z.enum(['replace', 'skip-existing', 'append']).optional(),
+        registerSource: z.boolean().optional(),
+        dryRun: z.boolean().optional(),
+        limit: z.number().int().positive().optional(),
+        offset: z.number().int().min(0).optional(),
+        chunkSize: z.number().int().min(5).max(100).optional(),
+      })
+      .refine(v => !!v.filePath || !!v.content, { message: 'Provide filePath or content.' })
+      .parse(args);
+
+    const mode = params.mode ?? 'replace';
+    const dryRun = !!params.dryRun;
+    const chunkSize = params.chunkSize ?? 25;
+
+    try {
+      // 1. Load + parse the homebrew JSON
+      let raw: string;
+      if (params.filePath) {
+        raw = await fs.readFile(params.filePath, 'utf8');
+      } else {
+        raw = params.content!;
+      }
+      const data = JSON.parse(raw);
+
+      // 2. Determine props to import, in dependency order
+      const present = HOMEBREW_PROP_ORDER.filter(p => Array.isArray(data[p]) && data[p].length > 0);
+      const requestedProps = params.props?.length
+        ? HOMEBREW_PROP_ORDER.filter(p => params.props!.includes(p) && present.includes(p))
+        : present;
+      if (!requestedProps.length) {
+        const available = Object.keys(data).filter(k => Array.isArray(data[k]) && data[k].length);
+        return {
+          success: false,
+          message: `No importable arrays matched. File contains: ${available.join(', ') || '(none)'}.`,
+        };
+      }
+
+      // Pack-type safety: every prop in one call must share the target pack's type
+      const packTypes = [...new Set(requestedProps.map(homebrewPackType))];
+      if (packTypes.length > 1) {
+        return {
+          success: false,
+          message: `Mixed pack types in one call (${requestedProps
+            .map(p => `${p}→${homebrewPackType(p)}`)
+            .join(', ')}). Import per-prop into separate packs (use the props param).`,
+        };
+      }
+      const packType = packTypes[0];
+
+      const sources = Array.isArray(data._meta?.sources) ? data._meta.sources : [];
+
+      // Collect names (post-slice) for dedupe matching
+      const sliced: Record<string, any[]> = {};
+      const allNames: string[] = [];
+      for (const prop of requestedProps) {
+        let entries: any[] = data[prop];
+        if (params.offset) entries = entries.slice(params.offset);
+        if (params.limit) entries = entries.slice(0, params.limit);
+        sliced[prop] = entries;
+        for (const e of entries) if (e?.name) allNames.push(String(e.name));
+      }
+
+      // 3. Begin phase: pack setup, source registration, dedupe
+      let deleted = 0;
+      let skipNames = new Set<string>();
+      if (!dryRun) {
+        const begin = await this.foundryClient.query(`${ADDON_PREFIX}.homebrewBegin`, {
+          packId: params.packId,
+          createPack: params.createPack ?? true,
+          packType,
+          mode,
+          sources: params.registerSource === false ? [] : sources,
+          names: allNames,
+        });
+        if (begin?.success === false) return begin;
+        deleted = begin?.deleted ?? 0;
+        if (mode === 'skip-existing') {
+          skipNames = new Set((begin?.existingNames ?? []).map((n: string) => n.toLowerCase()));
+        }
+      }
+
+      // 4. Import per prop, in chunks
+      const tally = {
+        success: true as boolean,
+        packId: params.packId,
+        dryRun,
+        mode,
+        requested: 0,
+        created: 0,
+        skipped: 0,
+        replaced: deleted,
+        errors: [] as Array<{ name: string; prop: string; error: string }>,
+        sampleNames: [] as string[],
+      };
+      for (const prop of requestedProps) {
+        let entries = sliced[prop];
+        tally.requested += entries.length;
+        if (skipNames.size) {
+          const before = entries.length;
+          entries = entries.filter(e => !skipNames.has(String(e?.name ?? '').toLowerCase()));
+          tally.skipped += before - entries.length;
+        }
+        for (let i = 0; i < entries.length; i += chunkSize) {
+          const chunk = entries.slice(i, i + chunkSize);
+          const res = await this.foundryClient.query(`${ADDON_PREFIX}.homebrewImport`, {
+            prop,
+            packId: params.packId,
+            entries: chunk,
+            dryRun,
+          });
+          tally.created += res?.created ?? 0;
+          for (const err of res?.errors ?? []) {
+            tally.errors.push({ name: err.name, prop, error: err.error });
+          }
+          for (const n of res?.sampleNames ?? []) {
+            if (tally.sampleNames.length < 10) tally.sampleNames.push(n);
+          }
+          this.logger.info('Homebrew chunk done', {
+            prop,
+            chunk: `${i}-${i + chunk.length}`,
+            created: tally.created,
+          });
+        }
+      }
+
+      const verb = dryRun ? 'converted (dry run, nothing created)' : 'imported';
+      return {
+        ...tally,
+        message: `📦 ${verb} ${tally.created}/${tally.requested} entr${tally.created === 1 ? 'y' : 'ies'} into ${params.packId}${deleted ? ` (replaced ${deleted} stale)` : ''}${tally.skipped ? ` (skipped ${tally.skipped} existing)` : ''}${tally.errors.length ? ` — ${tally.errors.length} error(s)` : ''}.`,
+      };
+    } catch (error) {
+      this.errorHandler.handleToolError(error, 'plutonium-import-homebrew', 'homebrew import');
     }
   }
 }

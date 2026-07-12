@@ -1858,6 +1858,9 @@ async function startBackend(): Promise<void> {
                 case 'plutonium-import':
                   result = await plutoniumTools.handlePlutoniumImport(args);
                   break;
+                case 'plutonium-import-homebrew':
+                  result = await plutoniumTools.handlePlutoniumImportHomebrew(args);
+                  break;
 
                 // DSA5 character creation tools
 

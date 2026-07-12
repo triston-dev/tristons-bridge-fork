@@ -268,6 +268,166 @@ async function handleImport(data) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Homebrew bulk import (5etools-format JSON -> world compendium)             */
+/*                                                                            */
+/* Verified behaviour (see PLUTONIUM-IMPORT-BRIDGE-SPEC): ImportOpts.pack     */
+/* targets a compendium; ImportOpts.isDataOnly is a no-write dry run;         */
+/* entry.__prop must be set; pImportEntry NEVER dedupes on pack targets, so   */
+/* idempotency (replace/skip-existing) is enforced here.                      */
+/* -------------------------------------------------------------------------- */
+
+/** prop -> compendium document type */
+const PROP_PACK_TYPE = {
+  monster: 'Actor',
+  table: 'RollTable',
+  tableGroup: 'RollTable',
+};
+function packTypeForProp(prop) {
+  return PROP_PACK_TYPE[prop] ?? 'Item';
+}
+
+async function ensureHomebrewPack({ packId, createPack, packType, label }) {
+  let pack = game.packs.get(packId);
+  if (!pack) {
+    if (!createPack) throw new Error(`Pack "${packId}" not found (createPack is false)`);
+    const name = packId.startsWith('world.') ? packId.slice('world.'.length) : packId;
+    const CC =
+      globalThis.CompendiumCollection ??
+      globalThis.foundry?.documents?.collections?.CompendiumCollection;
+    if (!CC?.createCompendium) throw new Error('CompendiumCollection.createCompendium unavailable');
+    pack = await CC.createCompendium({
+      type: packType,
+      label: label || name,
+      name,
+      package: 'world',
+      packageType: 'world',
+    });
+  }
+  const pkgType = pack.metadata?.packageType ?? pack.metadata?.package;
+  if (pkgType && pkgType !== 'world') throw new Error(`Pack "${packId}" is not world-owned`);
+  if (pack.metadata?.type !== packType) {
+    throw new Error(
+      `Pack "${packId}" holds ${pack.metadata?.type}, but this content needs ${packType}`
+    );
+  }
+  if (pack.locked) await pack.configure({ locked: false });
+  return pack;
+}
+
+/**
+ * Phase 1 of a bulk import: ensure the pack exists/unlocked, register homebrew sources, and
+ * apply the dedupe mode (replace deletes stale docs; skip-existing reports existing names).
+ */
+async function handleHomebrewBegin(data) {
+  const denied = gmGate();
+  if (denied) return denied;
+  getPlutoniumApi();
+  const {
+    packId,
+    createPack = true,
+    packType,
+    label,
+    mode = 'replace',
+    sources = [],
+    names = [],
+  } = data;
+  if (!packId || !packType) throw new Error('packId and packType are required');
+
+  const pack = await ensureHomebrewPack({ packId, createPack, packType, label });
+
+  // Source registration (best-effort; labels/colors only — not required for conversion)
+  let sourcesRegistered = 0;
+  if (Array.isArray(sources) && sources.length && globalThis.BrewUtil2?.pAddSource) {
+    for (const src of sources) {
+      try {
+        if (!globalThis.BrewUtil2.hasSourceJson?.(src.json)) {
+          await globalThis.BrewUtil2.pAddSource(src);
+          sourcesRegistered++;
+        }
+      } catch (e) {
+        console.warn(`[${MODULE_ID}] source registration failed for ${src?.json}:`, e);
+      }
+    }
+  }
+
+  const sourceJsons = new Set(
+    (sources ?? []).map(s => String(s?.json ?? '').toLowerCase()).filter(Boolean)
+  );
+  const nameSet = new Set((names ?? []).map(n => String(n).toLowerCase()));
+
+  let index;
+  try {
+    index = await pack.getIndex({ fields: ['flags', 'name'] });
+  } catch (_) {
+    index = await pack.getIndex();
+  }
+  const matches = [...index].filter(e => {
+    const flagSrc = String(
+      e.flags?.plutonium?.source ?? e.flags?.plutonium?.propDroppable?.source ?? ''
+    ).toLowerCase();
+    if (flagSrc && sourceJsons.has(flagSrc)) return true;
+    return nameSet.has(String(e.name ?? '').toLowerCase());
+  });
+
+  let deleted = 0;
+  const existingNames = [];
+  if (mode === 'replace' && matches.length) {
+    const ids = matches.map(e => e._id);
+    await pack.documentClass.deleteDocuments(ids, { pack: pack.collection });
+    deleted = ids.length;
+  } else if (mode === 'skip-existing') {
+    for (const e of matches) existingNames.push(e.name);
+  }
+
+  return { success: true, packId: pack.collection, deleted, existingNames, sourcesRegistered };
+}
+
+/**
+ * Phase 2: convert + import one chunk of raw 5etools entries into the pack.
+ * dryRun uses isDataOnly (converts, creates nothing).
+ */
+async function handleHomebrewImport(data) {
+  const denied = gmGate();
+  if (denied) return denied;
+  const api = getPlutoniumApi();
+  const { prop, packId, entries, dryRun = false } = data;
+  if (!prop || !Array.isArray(entries) || !entries.length)
+    throw new Error('prop and entries[] are required');
+
+  let pack = null;
+  if (!dryRun) {
+    pack = game.packs.get(packId);
+    if (!pack) throw new Error(`Pack "${packId}" not found`);
+  }
+
+  const importer = await api.importer.pGetImporter({ prop });
+  if (!importer) throw new Error(`Plutonium has no importer for prop "${prop}"`);
+  if (typeof importer.pInit === 'function') await importer.pInit(); // idempotent
+
+  const ImportOpts = api.importer.ImportOpts;
+  const out = { success: true, prop, created: 0, errors: [], sampleNames: [] };
+  for (const ent of entries) {
+    try {
+      ent.__prop = prop;
+      const io = new ImportOpts();
+      if (dryRun) io.isDataOnly = true;
+      else io.pack = pack;
+      const summary = await importer.pImportEntry(ent, io, {});
+      const importedList = summary?.imported ?? summary?._imported ?? [];
+      const n = importedList.length || (dryRun ? 1 : 0);
+      out.created += n;
+      if (out.sampleNames.length < 5) out.sampleNames.push(ent.name);
+    } catch (e) {
+      out.errors.push({
+        name: ent?.name ?? '?',
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  return out;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Registration                                                               */
 /* -------------------------------------------------------------------------- */
 
@@ -291,5 +451,9 @@ Hooks.once('ready', () => {
   CONFIG.queries[`${PREFIX}.status`] = wrap(handleStatus);
   CONFIG.queries[`${PREFIX}.search`] = wrap(handleSearch);
   CONFIG.queries[`${PREFIX}.import`] = wrap(handleImport);
-  console.log(`[${MODULE_ID}] Registered ${PREFIX}.status / .search / .import query handlers.`);
+  CONFIG.queries[`${PREFIX}.homebrewBegin`] = wrap(handleHomebrewBegin);
+  CONFIG.queries[`${PREFIX}.homebrewImport`] = wrap(handleHomebrewImport);
+  console.log(
+    `[${MODULE_ID}] Registered ${PREFIX}.status / .search / .import / .homebrewBegin / .homebrewImport query handlers.`
+  );
 });
